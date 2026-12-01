@@ -114,9 +114,9 @@
   .c-etc{background:#eef0f3;color:#4a5260}
 
   /* modal */
-  .scrim{position:fixed;inset:0;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .scrim{position:fixed;top:0;left:0;right:0;height:100%;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .scrim.show{display:flex}
-  .sheet{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .sheet{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:calc(100% - 16px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   @media(min-width:640px){.scrim{align-items:center}.sheet{border-radius:18px}}
   .sheet h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
   .x{border:0;background:#f0f2f5;width:32px;height:32px;border-radius:16px;font-size:16px}
@@ -177,7 +177,14 @@
   .lev .lm{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lev .dd{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0}
   .lempty{color:var(--sub);font-size:14px;padding:12px 0;border-top:1px solid var(--line)}
+  .cal{border:0;background:rgba(0,0,0,.06);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:600;color:inherit;margin-right:4px}
+  .calrow{display:none;gap:6px;margin:-2px 0 8px;padding:0 4px}
+  .calrow.show{display:flex}
+  .calrow a{flex:1;text-align:center;text-decoration:none;font-size:13px;font-weight:700;padding:9px 6px;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:#fff;cursor:pointer}
+  .export{display:flex;justify-content:center;margin-top:14px}
+  .export .btn{font-size:13px;color:var(--sub)}
   .ver{text-align:center;font-size:10px;color:#c3c9d2;margin:14px 0 4px}
+  html.modal-open,html.modal-open body{overflow:hidden;overscroll-behavior:none}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   .toast.show{opacity:1}
   .loading{color:var(--sub);text-align:center;padding:60px 0}
@@ -186,6 +193,9 @@
     .wrap{padding:12px 10px;padding-top:max(12px,env(safe-area-inset-top))}
     .top{gap:8px}
     .title{font-size:25px;width:100%}
+    .pick{margin-left:auto}
+    #label{width:100%;text-align:right;margin-top:-4px}
+    #label:empty{display:none}
     .ctrl{flex-wrap:wrap;gap:8px}
     .seg{width:100%}
     .seg button{flex:1;padding:7px 0;font-size:14px}
@@ -228,7 +238,8 @@
   </div>
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
-  <div class="ver">v1202-9</div>
+  <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
+  <div class="ver">v1202-12</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -391,6 +402,8 @@ if (!(window.google && google.script && google.script.run)) {
     $('grid').innerHTML = html;
     const e = new Date(s.y, s.m+span()-1, 1);
     $('pY').value = s.y; $('pM').value = s.m;
+    $('exportBtn').dataset.range = s.y+'.'+(s.m+1)+(span()>1 ? '~'+e.getFullYear()+'.'+(e.getMonth()+1) : '');
+    $('exportBtn').textContent = '📥 ' + $('exportBtn').dataset.range + ' 일정 내 캘린더로 내보내기';
     $('label').textContent = S.view === 1 ? '' : '~ '+(e.getFullYear()!==s.y ? e.getFullYear()+'년 ' : '')+(e.getMonth()+1)+'월';
     renderUpcoming();
   }
@@ -443,10 +456,12 @@ if (!(window.google && google.script && google.script.run)) {
   function openDay(k){
     const d = parse(k), evs = S.byDay[k] || [];
     $('mTitle').textContent = (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+DOW[d.getDay()]+')';
-    $('mList').innerHTML = evs.length ? evs.map(e =>
+    S.dayEvs = evs;
+    $('mList').innerHTML = evs.length ? evs.map((e, i) =>
       '<div class="item '+catClass(e.cat)+'"><div class="t"><b>'+esc(label(e))+'</b><span>'+
       (e.end!==e.start ? e.start.slice(5).replace('-','/')+' ~ '+e.end.slice(5).replace('-','/') : '')+(e.memo?(e.end!==e.start?' · ':'')+esc(e.memo):'')+
-      '</span></div><button class="edit" data-edit="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">수정</button><button class="del" data-id="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">삭제</button></div>').join('')
+      '</span></div><button class="cal" data-cal="'+i+'">📅</button><button class="edit" data-edit="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">수정</button><button class="del" data-id="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">삭제</button></div>'+
+      '<div class="calrow" id="calrow'+i+'"><a data-ics="'+i+'">🍎 아이폰·맥 캘린더</a><a data-gcal="'+i+'">📆 구글 캘린더</a></div>').join('')
       : '<div class="empty">이 날은 일정이 없어요.</div>';
     resetForm(k); show(true);
   }
@@ -461,13 +476,74 @@ if (!(window.google && google.script && google.script.run)) {
   function drawCats(){
     $('fCats').innerHTML = S.cats.map(c => '<button type="button" class="'+(c===S.cat?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('');
   }
-  function show(on){ $('scrim').classList.toggle('show', on); }
+  function show(on){ $('scrim').classList.toggle('show', on); syncModal(); }
+  function syncModal(){ document.documentElement.classList.toggle('modal-open', !!document.querySelector('.scrim.show')); fitVV(); }
+
+  // iOS 키보드 대응: 보이는 영역(visualViewport)에 맞춰 패널 높이/위치 조정
+  const VV = window.visualViewport;
+  function fitVV(){
+    document.querySelectorAll('.scrim').forEach(el => {
+      el.style.height = VV ? VV.height + 'px' : '100%';
+      el.style.top = VV ? VV.offsetTop + 'px' : '0';
+    });
+  }
+  if (VV) { VV.addEventListener('resize', fitVV); VV.addEventListener('scroll', fitVV); }
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t.closest && t.closest('.sheet') && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))
+      setTimeout(() => { fitVV(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350);
+  });
   function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
   function code(){ const c = $('fCode').value.trim(); try{ localStorage.setItem('tc_code', c); }catch(e){} return c; }
 
   // ---- server ----
   function apply(data){ $('toast').classList.remove('show'); S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode; render(); if ($('bScrim').classList.contains('show')) drawBList(); }
   function load(){ google.script.run.withSuccessHandler(apply).withFailureHandler(e=>{ $('grid').innerHTML='<div class="loading">불러오지 못했어요: '+esc(e.message)+'</div>'; }).getData(); }
+
+  // ---- 내 캘린더로 내보내기 (.ics / 구글 캘린더) ----
+  const ymd = k => k.replace(/-/g, '');
+  const nextDay = k => { const d = parse(k); d.setDate(d.getDate()+1); return key(d); };
+  const icsEsc = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const summary = e => label(e) + (e.cat && !/생일/.test(e.cat) ? ' ' + e.cat.replace(/^\S+\s*/, '') : '');
+  // repeat=true 이고 양력 생일이면 매년 반복. 음력 생일은 반복 규칙이 없어서 그 해 날짜로만
+  function icsEvent(e, repeat){
+    const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    const L = ['BEGIN:VEVENT',
+      'UID:' + e.id + '-' + ymd(e.start) + '@scdesosa',
+      'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + ymd(e.start),
+      'DTEND;VALUE=DATE:' + ymd(nextDay(e.end)),          // 종일 일정은 종료일 다음 날까지로 적는 게 규칙
+      'SUMMARY:' + icsEsc(summary(e) + (e.kind === 'bday' ? ' 생일' : ''))];
+    if (e.memo) L.push('DESCRIPTION:' + icsEsc(e.memo));
+    if (repeat && e.kind === 'bday' && e.b && !e.b.lunar) L.push('RRULE:FREQ=YEARLY');
+    L.push('TRANSP:TRANSPARENT', 'END:VEVENT');
+    return L.join('\r\n');
+  }
+  function downloadICS(vevents, name){
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//scdesosa//음향제작팀 대소사//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+      'X-WR-CALNAME:음향제작팀 대소사'].concat(vevents, ['END:VCALENDAR']).join('\r\n');
+    const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (iOS) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); return; }   // 아이폰: 바로 '캘린더에 추가' 화면
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+  const fileName = e => ('대소사_' + e.name + '_' + ymd(e.start) + '.ics').replace(/[\\/:*?"<>|\s]/g, '_');
+  function gcalLink(e){
+    const q = new URLSearchParams({ action:'TEMPLATE', text: summary(e) + (e.kind === 'bday' ? ' 생일' : ''),
+      dates: ymd(e.start) + '/' + ymd(nextDay(e.end)), details: e.memo || '' });
+    if (e.kind === 'bday' && e.b && !e.b.lunar) q.set('recur', 'RRULE:FREQ=YEARLY');
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+  // 지금 보는 기간 전체 내보내기
+  $('exportBtn').onclick = () => {
+    const s = startMonth(), a = key(new Date(s.y, s.m, 1)), b = key(new Date(s.y, s.m + span(), 0));
+    const [y0, y1] = viewYears();
+    const list = S.events.concat(bdayEvents(y0, y1)).filter(e => e.end >= a && e.start <= b);
+    if (!list.length) { toast('이 기간엔 일정이 없어요'); return; }
+    if (!confirm($('exportBtn').dataset.range + ' 일정 ' + list.length + '건을 내 캘린더에 추가할까요?\n(생일은 그 해 날짜로 들어가요)')) return;
+    downloadICS(list.map(e => icsEvent(e, false)), '대소사_' + ymd(a) + '-' + ymd(b) + '.ics');
+  };
 
   // ---- 기준월 선택 ----
   (function(){
@@ -492,6 +568,10 @@ if (!(window.google && google.script && google.script.run)) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
   $('fCats').onclick = e => { const c = e.target.dataset.c; if (c) { S.cat = c; drawCats(); } };
   $('mList').onclick = e => {
+    const ds = e.target.dataset || {};
+    if (ds.cal !== undefined) { $('calrow'+ds.cal).classList.toggle('show'); return; }
+    if (ds.ics !== undefined) { const ev = S.dayEvs[+ds.ics]; downloadICS([icsEvent(ev, true)], fileName(ev)); return; }
+    if (ds.gcal !== undefined) { window.open(gcalLink(S.dayEvs[+ds.gcal]), '_blank'); return; }
     const eid = e.target.dataset && e.target.dataset.edit;
     if (eid) {
       if (e.target.dataset.kind === 'bday') { const b = S.birthdays.find(x => x.id === eid); show(false); openB(); if (b) editB(b); return; }
@@ -575,7 +655,7 @@ if (!(window.google && google.script && google.script.run)) {
     fillDays();
     $('bCodeWrap').style.display = S.needCode ? '' : 'none';
     try { $('bCode').value = localStorage.getItem('tc_code') || ''; } catch(e){}
-    drawBList(); $('bScrim').classList.add('show');
+    drawBList(); $('bScrim').classList.add('show'); syncModal();
   }
   function setLunar(on){
     S.bLunar = on;
@@ -586,8 +666,9 @@ if (!(window.google && google.script && google.script.run)) {
   function bcode(){ const c = $('bCode').value.trim(); try{ localStorage.setItem('tc_code', c); }catch(e){} return c; }
   $('bdayBtn').onclick = openB;
   $('toBday').onclick = openB;
-  $('bClose').onclick = () => $('bScrim').classList.remove('show');
-  $('bScrim').onclick = e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('show'); };
+  const closeB = () => { $('bScrim').classList.remove('show'); syncModal(); };
+  $('bClose').onclick = closeB;
+  $('bScrim').onclick = e => { if (e.target === $('bScrim')) closeB(); };
   $('bType').onclick = e => { if (e.target.dataset.l) setLunar(e.target.dataset.l === '1'); };
   $('bM').onchange = fillDays; $('bD').onchange = preview; $('bLeap').onchange = preview;
   $('bEditCancel').onclick = bReset;
@@ -614,7 +695,7 @@ if (!(window.google && google.script && google.script.run)) {
     });
     editing ? r.updateBirthday(editing, b, bcode()) : r.addBirthday(b, bcode());
   };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('bScrim').classList.remove('show'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeB(); });
 
   render();                      // 데이터 오기 전에 이번 달 달력부터 바로 표시
   toast('불러오는 중…');
