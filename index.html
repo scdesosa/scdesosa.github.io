@@ -6,16 +6,16 @@
 <title>음향제작팀 대소사</title>
 <meta name="description" content="생일 · 휴가 · 경조사를 한눈에 — 로그인 없이 보고 바로 추가">
 
-<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://soundcreationdesosa.github.io/) ▼▼ -->
+<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://scdesosa.github.io/) ▼▼ -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="음향제작팀 대소사">
 <meta property="og:description" content="생일 · 휴가 · 경조사를 한눈에 — 맙소사">
-<meta property="og:url" content="https://soundcreationdesosa.github.io/">
-<meta property="og:image" content="https://soundcreationdesosa.github.io/og.png">
+<meta property="og:url" content="https://scdesosa.github.io/">
+<meta property="og:image" content="https://scdesosa.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://soundcreationdesosa.github.io/og.png">
+<meta name="twitter:image" content="https://scdesosa.github.io/og.png">
 
 <!-- 홈 화면 아이콘 / 앱처럼 열기 -->
 <link rel="icon" type="image/png" href="favicon.png">
@@ -39,11 +39,15 @@
     font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
     -webkit-font-smoothing:antialiased}
   button{font:inherit;cursor:pointer}
-  .wrap{max-width:1400px;margin:0 auto;padding:16px}
+  .wrap{max-width:1400px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 
   /* top bar */
   .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
-  .title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-right:auto;display:flex;align-items:baseline;gap:10px}
+  .ctrl{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin-left:auto}
+  .acts{display:flex;gap:6px}
+  .btn{white-space:nowrap}
+  @media(max-width:1180px){ .ctrl{margin-left:0;width:100%} .acts{margin-left:auto} }
+  .title{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:10px}
   .joke{font-style:normal;font-size:9px;font-weight:500;color:#9aa3b0;margin-left:2px;letter-spacing:0}
   .title{flex-wrap:wrap;row-gap:6px}
   .title>span:first-child{white-space:nowrap}
@@ -112,7 +116,7 @@
   /* modal */
   .scrim{position:fixed;inset:0;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .scrim.show{display:flex}
-  .sheet{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px 22px;max-height:88vh;overflow:auto}
+  .sheet{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   @media(min-width:640px){.scrim{align-items:center}.sheet{border-radius:18px}}
   .sheet h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
   .x{border:0;background:#f0f2f5;width:32px;height:32px;border-radius:16px;font-size:16px}
@@ -120,12 +124,21 @@
   .item .t{flex:1;min-width:0}
   .item .t b{display:block;font-size:14px}
   .item .t span{font-size:12px;opacity:.8}
+  .edit{border:0;background:rgba(0,0,0,.06);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;color:inherit;margin-right:4px}
+  .editing{font-size:12px;font-weight:700;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+  .editing a{color:var(--sub);cursor:pointer;font-weight:600}
   .del{border:0;background:rgba(0,0,0,.06);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;color:inherit}
   .empty{color:var(--sub);font-size:14px;padding:4px 0 10px}
   form{display:grid;gap:10px;margin-top:8px;border-top:1px solid var(--line);padding-top:14px}
   label{font-size:12px;font-weight:700;color:var(--sub);display:grid;gap:4px}
-  input,select{font:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,select{font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%;min-width:0;max-width:100%;display:block}
+  input[type=date]{-webkit-appearance:none;appearance:none;height:44px;line-height:22px;text-align:left}
+  input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  input[type=date]::-webkit-calendar-picker-indicator{opacity:.5}
+  .sheet select{-webkit-appearance:none;appearance:none;height:44px;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
+  label{min-width:0}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .cats{display:flex;flex-wrap:wrap;gap:6px}
   .cats button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 10px;font-size:13px;font-weight:600}
   .cats button.on{border-color:var(--navy);background:var(--navy);color:#fff}
@@ -164,13 +177,24 @@
   .lev .lm{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lev .dd{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0}
   .lempty{color:var(--sub);font-size:14px;padding:12px 0;border-top:1px solid var(--line)}
+  .ver{text-align:center;font-size:10px;color:#c3c9d2;margin:14px 0 4px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   .toast.show{opacity:1}
   .loading{color:var(--sub);text-align:center;padding:60px 0}
 
-  @media(max-width:640px){
-    .wrap{padding:12px 10px}
+  @media(max-width:720px){
+    .wrap{padding:12px 10px;padding-top:max(12px,env(safe-area-inset-top))}
+    .top{gap:8px}
     .title{font-size:19px;width:100%}
+    .ctrl{flex-wrap:wrap;gap:8px}
+    .seg{width:100%}
+    .seg button{flex:1;padding:7px 0;font-size:14px}
+    .nav{flex:1;min-width:0}
+    .nav .btn{padding:8px 0}
+    .nav .btn:not(.icon){flex:1}
+    .acts{margin-left:0}
+    #bdayBtn,#addBtn{padding:8px 12px}
+    .sheet h2{font-size:17px}
     .v1 .day{min-height:78px;padding:3px 2px}
     .v1 .chip{font-size:10px;line-height:15px;padding:0 3px}
     .v3 .grid{grid-template-columns:1fr}
@@ -187,6 +211,7 @@
   <div class="top">
     <div class="title"><span>음향제작팀 대소사<i class="joke">맙소사</i></span>
       <span class="pick"><select id="pY" aria-label="연도"></select><select id="pM" aria-label="월"></select></span><small id="label"></small></div>
+    <div class="ctrl">
     <div class="seg" id="seg">
       <button data-v="1" class="on">1개월</button><button data-v="3">3개월</button><button data-v="6">6개월</button><button data-v="12">12개월</button><button data-v="0">목록</button>
     </div>
@@ -195,11 +220,15 @@
       <button class="btn" id="today">오늘</button>
       <button class="btn icon" id="next" aria-label="다음">›</button>
     </div>
-    <button class="btn" id="bdayBtn">🎂 생일</button>
-    <button class="btn primary" id="addBtn">+ 일정</button>
+    <div class="acts">
+      <button class="btn" id="bdayBtn">🎂 생일</button>
+      <button class="btn primary" id="addBtn">+ 일정</button>
+    </div>
+    </div>
   </div>
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
+  <div class="ver">v1202-6</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -207,6 +236,7 @@
     <h2><span id="mTitle"></span><button class="x" id="close">✕</button></h2>
     <div id="mList"></div>
     <form id="form" autocomplete="off">
+      <div class="editing" id="editBar" style="display:none"><span>✏️ 일정 수정 중</span><a id="editCancel">취소</a></div>
       <div class="row2">
         <label>시작일<input type="date" id="fStart" required></label>
         <label>종료일 (선택)<input type="date" id="fEnd"></label>
@@ -226,6 +256,7 @@
     <h2><span>🎂 생일 관리</span><button class="x" id="bClose">✕</button></h2>
     <div class="bdlist" id="bList"></div>
     <form id="bForm" autocomplete="off">
+      <div class="editing" id="bEditBar" style="display:none"><span>✏️ 생일 수정 중</span><a id="bEditCancel">취소</a></div>
       <label>이름<input id="bName" maxlength="40" placeholder="예: 홍길동" required></label>
       <div class="seg2" id="bType"><button type="button" data-l="0" class="on">양력</button><button type="button" data-l="1">음력</button></div>
       <div class="row2">
@@ -268,7 +299,7 @@ if (!(window.google && google.script && google.script.run)) {
 (function(){
   const $ = id => document.getElementById(id);
   const DOW = ['일','월','화','수','목','금','토'];
-  const S = { view:1, y:0, m:0, events:[], birthdays:[], byDay:{}, cats:[], needCode:false, cat:'', bLunar:false };
+  const S = { view:1, y:0, m:0, events:[], birthdays:[], byDay:{}, cats:[], needCode:false, cat:'', bLunar:false, editId:null, bEditId:null };
   const LC = new KoreanLunarCalendar();
   const now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth();
   try { const v = +localStorage.getItem('tc_view'); if ([0,1,3,6,12].includes(v) && localStorage.getItem('tc_view') !== null) S.view = v; } catch(e){}
@@ -416,12 +447,13 @@ if (!(window.google && google.script && google.script.run)) {
     $('mList').innerHTML = evs.length ? evs.map(e =>
       '<div class="item '+catClass(e.cat)+'"><div class="t"><b>'+esc(label(e))+'</b><span>'+
       (e.end!==e.start ? e.start.slice(5).replace('-','/')+' ~ '+e.end.slice(5).replace('-','/') : '')+(e.memo?(e.end!==e.start?' · ':'')+esc(e.memo):'')+
-      '</span></div><button class="del" data-id="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">삭제</button></div>').join('')
+      '</span></div><button class="edit" data-edit="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">수정</button><button class="del" data-id="'+esc(e.id)+'" data-kind="'+(e.kind||'')+'">삭제</button></div>').join('')
       : '<div class="empty">이 날은 일정이 없어요.</div>';
     resetForm(k); show(true);
   }
   function openAdd(){ $('mTitle').textContent = '새 일정'; $('mList').innerHTML = ''; resetForm(todayKey()); show(true); setTimeout(()=>$('fName').focus(),50); }
   function resetForm(k){
+    S.editId = null; $('editBar').style.display = 'none'; $('save').textContent = '저장';
     $('fStart').value = k; $('fEnd').value = ''; $('fName').value = ''; $('fMemo').value = ''; $('err').textContent = '';
     S.cat = S.cats[0] || ''; drawCats();
     $('codeWrap').style.display = S.needCode ? '' : 'none';
@@ -456,10 +488,23 @@ if (!(window.google && google.script && google.script.run)) {
   $('addBtn').onclick = openAdd;
   $('grid').onclick = e => { const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('close').onclick = () => show(false);
+  $('editCancel').onclick = () => resetForm($('fStart').value || todayKey());
   $('scrim').onclick = e => { if (e.target === $('scrim')) show(false); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
   $('fCats').onclick = e => { const c = e.target.dataset.c; if (c) { S.cat = c; drawCats(); } };
   $('mList').onclick = e => {
+    const eid = e.target.dataset && e.target.dataset.edit;
+    if (eid) {
+      if (e.target.dataset.kind === 'bday') { const b = S.birthdays.find(x => x.id === eid); show(false); openB(); if (b) editB(b); return; }
+      const ev = S.events.find(x => x.id === eid); if (!ev) return;
+      S.editId = eid;
+      $('fStart').value = ev.start; $('fEnd').value = ev.end !== ev.start ? ev.end : '';
+      $('fName').value = ev.name; $('fMemo').value = ev.memo; $('err').textContent = '';
+      S.cat = ev.cat; if (ev.cat && !S.cats.includes(ev.cat)) S.cats = S.cats.concat([ev.cat]); drawCats();
+      $('editBar').style.display = ''; $('save').textContent = '수정 저장';
+      $('form').scrollIntoView({behavior:'smooth', block:'start'}); $('fName').focus();
+      return;
+    }
     const id = e.target.dataset && e.target.dataset.id; if (!id) return;
     const isB = e.target.dataset.kind === 'bday';
     if (!confirm(isB ? '이 생일을 삭제할까요? (매년 반복도 같이 지워져요)' : '이 일정을 삭제할까요?')) return;
@@ -473,13 +518,15 @@ if (!(window.google && google.script && google.script.run)) {
     const ev = { start:$('fStart').value, end:$('fEnd').value, name:$('fName').value.trim(), cat:S.cat, memo:$('fMemo').value.trim() };
     if (!ev.start || !ev.name) { $('err').textContent = '시작일과 이름은 꼭 넣어 주세요.'; return; }
     if (ev.end && ev.end < ev.start) { $('err').textContent = '종료일이 시작일보다 빨라요.'; return; }
+    const editing = S.editId, label0 = editing ? '수정 저장' : '저장';
     $('save').disabled = true; $('save').textContent = '저장 중…';
-    google.script.run.withSuccessHandler(d => {
-      apply(d); show(false); toast('저장했어요');
-      $('save').disabled = false; $('save').textContent = '저장';
+    const r = google.script.run.withSuccessHandler(d => {
+      apply(d); show(false); toast(editing ? '수정했어요' : '저장했어요');
+      $('save').disabled = false; $('save').textContent = '저장'; S.editId = null;
     }).withFailureHandler(err => {
-      $('err').textContent = err.message; $('save').disabled = false; $('save').textContent = '저장';
-    }).addEvent(ev, code());
+      $('err').textContent = err.message; $('save').disabled = false; $('save').textContent = label0;
+    });
+    editing ? r.updateEvent(editing, ev, code()) : r.addEvent(ev, code());
   };
 
   // ---- 생일 관리 ----
@@ -495,7 +542,7 @@ if (!(window.google && google.script && google.script.run)) {
       const dd = n ? Math.round((parse(n)-t0)/864e5) : null;
       return '<div class="bl"><span class="md">'+(b.lunar?'음 '+(b.leap?'윤':''):'양 ')+b.m+'/'+b.d+'</span><b>'+esc(b.name)+'</b>'+
         '<span class="nx">'+(n ? n.slice(5).replace('-','/')+' · '+(dd===0?'오늘!':'D-'+dd) : '')+'</span>'+
-        '<button class="del" data-id="'+esc(b.id)+'">삭제</button></div>';
+        '<button class="edit" data-edit="'+esc(b.id)+'">수정</button><button class="del" data-id="'+esc(b.id)+'">삭제</button></div>';
     }).join('') : '<div class="empty">등록된 생일이 없어요.</div>';
   }
   function fillDays(){
@@ -511,8 +558,16 @@ if (!(window.google && google.script && google.script.run)) {
     const f = k => k ? (+k.slice(5,7))+'/'+(+k.slice(8)) : '-';
     $('bPreview').textContent = '양력으로 '+y+'년 '+f(a)+', '+(y+1)+'년 '+f(c);
   }
+  function editB(b){
+    S.bEditId = b.id;
+    $('bName').value = b.name; $('bErr').textContent = '';
+    $('bM').value = b.m; setLunar(!!b.lunar); $('bD').value = b.d; $('bLeap').checked = !!b.leap; preview();
+    $('bEditBar').style.display = ''; $('bSave').textContent = '수정 저장';
+    $('bForm').scrollIntoView({behavior:'smooth', block:'start'}); $('bName').focus();
+  }
+  function bReset(){ S.bEditId = null; $('bEditBar').style.display = 'none'; $('bSave').textContent = '생일 등록'; $('bName').value = ''; $('bErr').textContent = ''; $('bLeap').checked = false; }
   function openB(){
-    show(false);
+    show(false); S.bEditId = null; $('bEditBar').style.display = 'none'; $('bSave').textContent = '생일 등록';
     $('bName').value = ''; $('bErr').textContent = ''; $('bLeap').checked = false;
     setLunar(false);
     $('bM').innerHTML = Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'월</option>').join('');
@@ -534,7 +589,10 @@ if (!(window.google && google.script && google.script.run)) {
   $('bScrim').onclick = e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('show'); };
   $('bType').onclick = e => { if (e.target.dataset.l) setLunar(e.target.dataset.l === '1'); };
   $('bM').onchange = preview; $('bD').onchange = preview; $('bLeap').onchange = preview;
+  $('bEditCancel').onclick = bReset;
   $('bList').onclick = e => {
+    const eid = e.target.dataset && e.target.dataset.edit;
+    if (eid) { const b = S.birthdays.find(x => x.id === eid); if (b) editB(b); return; }
     const id = e.target.dataset && e.target.dataset.id; if (!id) return;
     if (!confirm('이 생일을 삭제할까요?')) return;
     e.target.disabled = true;
@@ -545,13 +603,15 @@ if (!(window.google && google.script && google.script.run)) {
     e.preventDefault();
     const b = { name:$('bName').value.trim(), m:+$('bM').value, d:+$('bD').value, lunar:S.bLunar, leap:S.bLunar && $('bLeap').checked };
     if (!b.name) { $('bErr').textContent = '이름을 입력해 주세요.'; return; }
+    const editing = S.bEditId, label0 = editing ? '수정 저장' : '생일 등록';
     $('bSave').disabled = true; $('bSave').textContent = '저장 중…';
-    google.script.run.withSuccessHandler(d => {
-      apply(d); $('bName').value = ''; $('bErr').textContent = ''; toast('🎂 등록했어요');
-      $('bSave').disabled = false; $('bSave').textContent = '생일 등록';
+    const r = google.script.run.withSuccessHandler(d => {
+      apply(d); bReset(); toast(editing ? '🎂 수정했어요' : '🎂 등록했어요');
+      $('bSave').disabled = false;
     }).withFailureHandler(err => {
-      $('bErr').textContent = err.message; $('bSave').disabled = false; $('bSave').textContent = '생일 등록';
-    }).addBirthday(b, bcode());
+      $('bErr').textContent = err.message; $('bSave').disabled = false; $('bSave').textContent = label0;
+    });
+    editing ? r.updateBirthday(editing, b, bcode()) : r.addBirthday(b, bcode());
   };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('bScrim').classList.remove('show'); });
 
