@@ -243,9 +243,8 @@
     .scrim{align-items:stretch;background:#fff}
     .sheet{max-width:none;border-radius:0;max-height:none;height:100%;
       padding:max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-    .v1 .day{min-height:78px;padding:3px 2px;--px:2px}
+    .v1 .day,.v3 .day{min-height:78px;padding:3px 2px;--px:2px}   /* 모바일에서 1개월·3개월 칸 모양 통일 */
     .hn{display:block;margin:0;font-size:9px;line-height:11px;overflow:hidden;text-overflow:clip;letter-spacing:-.5px;text-align:left;padding-left:2px}
-    .v3 .hn{display:none}
     .v1 .chip,.v3 .chip{font-size:11px;line-height:17px;padding:0 1px;text-overflow:clip;text-align:center;letter-spacing:-.4px;border-radius:4px}
     .v1 .chip .em,.v3 .chip .em,.v1 .chip .mm{display:none}
     .v1 .chip.c-bday .em,.v3 .chip.c-bday .em{display:inline;font-size:9px;letter-spacing:-1px}   /* 생일은 🎂 유지 */
@@ -289,7 +288,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-27</div>
+  <div class="ver" id="ver">v1202-28</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -439,6 +438,7 @@ if (!(window.google && google.script && google.script.run)) {
     });
   }
 
+  const MOBILE = window.matchMedia('(max-width:720px)');
   function renderMonth(y, m){
     const first = new Date(y, m, 1);
     const start = new Date(y, m, 1 - first.getDay());
@@ -471,7 +471,7 @@ if (!(window.google && google.script && google.script.run)) {
         h += '<div class="'+cls+'" data-k="'+k+'"'+(hn?' title="'+esc(hn)+'"':'')+'><span class="n">'+d.getDate()+'</span>'+(hn && v <= 3 ? '<span class="hn">'+esc(hn)+'</span>' : '');
         if (evs.length && !(out && v >= 6)) {
           if (v <= 3) {
-            const max = v === 1 ? 4 : 3, slots = [];
+            const max = (v === 1 || MOBILE.matches) ? 4 : 3, slots = [];
             evs.forEach(e => { const inf = lane.get(e); if (inf && inf.L < max) slots[inf.L] = e; });
             const hidden = evs.filter(e => { const inf = lane.get(e); return !inf || inf.L >= max; }).length;
             h += '<div class="chips">';
