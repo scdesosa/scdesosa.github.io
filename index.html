@@ -51,6 +51,7 @@
   .joke{font-style:normal;font-size:9px;font-weight:500;color:#9aa3b0;margin-left:2px;letter-spacing:0}
   .title{flex-wrap:wrap;row-gap:6px}
   .title>span:first-child{white-space:nowrap}
+  br.m{display:none}
   .pick{display:inline-flex;gap:4px;align-self:center}
   .pick select{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 24px 5px 9px;width:auto;
     appearance:none;-webkit-appearance:none;cursor:pointer;
@@ -224,10 +225,13 @@
   @media(max-width:720px){
     .wrap{padding:12px 10px;padding-top:max(12px,env(safe-area-inset-top))}
     .top{gap:8px}
-    .title{font-size:25px;width:100%}
-    .pick{margin-left:auto}
-    #label{width:100%;text-align:right;margin-top:-4px}
-    #label:empty{display:none}
+    /* 모바일 헤더: 왼쪽 두 줄 제목 / 오른쪽 기준월 + 기간 표시 (기간 줄은 항상 자리 확보 → 탭 바꿔도 달력 위치 고정) */
+    .title{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:4px;align-items:center}
+    .title .tt{grid-row:1 / span 2;font-size:clamp(26px, 8.2vw, 34px);line-height:1.04;letter-spacing:-.04em;white-space:normal}
+    br.m{display:inline}
+    .title .tt .joke{font-size:10px}
+    .pick{grid-column:2;grid-row:1;justify-self:end}
+    #label{grid-column:2;grid-row:2;text-align:right;min-height:18px;line-height:18px;font-size:14px}
     .ctrl{flex-wrap:wrap;gap:8px}
     .seg{width:100%}
     .seg button{flex:1;padding:7px 0;font-size:14px}
@@ -264,7 +268,7 @@
 <body>
 <div class="wrap v1" id="app">
   <div class="top">
-    <div class="title"><span>음향제작팀 대소사<i class="joke">맙소사</i></span>
+    <div class="title"><span class="tt">음향제작팀 <br class="m">대소사<i class="joke">맙소사</i></span>
       <span class="pick"><select id="pY" aria-label="연도"></select><select id="pM" aria-label="월"></select></span><small id="label"></small></div>
     <div class="ctrl">
     <div class="seg" id="seg">
@@ -286,7 +290,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-25</div>
+  <div class="ver" id="ver">v1202-26</div>
 </div>
 
 <div class="scrim" id="scrim">
