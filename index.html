@@ -184,6 +184,10 @@
   .export{display:flex;justify-content:center;margin-top:14px}
   .export .btn{font-size:13px;color:var(--sub)}
   .legend{display:none}
+  .v1 .grid{touch-action:pan-y}
+  .slide-l{animation:slideL .22s ease-out} .slide-r{animation:slideR .22s ease-out}
+  @keyframes slideL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+  @keyframes slideR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
   .ver{text-align:center;font-size:10px;color:#c3c9d2;margin:14px 0 4px}
   html.modal-open,html.modal-open body{overflow:hidden;overscroll-behavior:none}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
@@ -244,7 +248,7 @@
   <div class="legend" id="legend"></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-15</div>
+  <div class="ver" id="ver">v1202-16</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -570,7 +574,24 @@ if (!(window.google && google.script && google.script.run)) {
   $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
   $('today').onclick = () => { const n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); render(); };
   $('addBtn').onclick = openAdd;
-  $('grid').onclick = e => { const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
+  // 1개월 보기: 달력을 좌우로 쓸어서 이전/다음 달
+  let sw = null, swiped = false;
+  $('grid').addEventListener('touchstart', e => {
+    if (S.view !== 1 || e.touches.length !== 1) { sw = null; return; }
+    sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  $('grid').addEventListener('touchend', e => {
+    if (!sw) return;
+    const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t;
+    sw = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 700) {
+      swiped = true; setTimeout(() => swiped = false, 350);
+      shift(dx < 0 ? 1 : -1);
+      const g = $('grid'); g.classList.remove('slide-l','slide-r'); void g.offsetWidth; g.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
+    }
+  }, { passive: true });
+
+  $('grid').onclick = e => { if (swiped) return; const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('close').onclick = () => show(false);
   $('editCancel').onclick = () => resetForm($('fStart').value || todayKey());
   $('scrim').onclick = e => { if (e.target === $('scrim')) show(false); };
