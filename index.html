@@ -286,7 +286,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-24</div>
+  <div class="ver" id="ver">v1202-25</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -299,7 +299,7 @@
         <label>시작일<input type="date" id="fStart" required></label>
         <label>종료일 (선택)<input type="date" id="fEnd"></label>
       </div>
-      <label>이름<input id="fName" list="names" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
+      <label>이름<input id="fName" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
       <label>구분<div class="cats" id="fCats"></div></label>
       <div class="seg2" id="fPart" style="display:none"><button type="button" data-p="" class="on">종일</button><button type="button" data-p="오전">오전 반차</button><button type="button" data-p="오후">오후 반차</button></div>
       <div class="hint">생일은 <a id="toBday">🎂 생일</a>에 등록하면 매년 자동으로 떠요.</div>
@@ -316,7 +316,7 @@
     <div class="bdlist" id="bList"></div>
     <form id="bForm" autocomplete="off">
       <div class="editing" id="bEditBar" style="display:none"><span>✏️ 생일 수정 중</span><a id="bEditCancel">취소</a></div>
-      <label>이름<input id="bName" list="names" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
+      <label>이름<input id="bName" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
       <div class="seg2" id="bType"><button type="button" data-l="0" class="on">양력</button><button type="button" data-l="1">음력</button></div>
       <div class="row2">
         <label>월<select id="bM"></select></label>
@@ -332,7 +332,6 @@
 </div>
 <div class="toast" id="toast"></div>
 <div class="undo" id="undo"><span id="undoMsg"></span><button type="button" id="undoBtn">되돌리기</button></div>
-<datalist id="names"></datalist>
 
 <script>
 /* ▼▼ 데이터 서버 (Apps Script 웹앱 /exec 주소) ▼▼ */
@@ -641,7 +640,6 @@ if (!(window.google && google.script && google.script.run)) {
     S.loaded = true;
     $('toast').classList.remove('show'); S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode;
     const names = [...new Set(S.events.map(e => e.name.trim()).concat(S.birthdays.map(b => b.name.trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
-    $('names').innerHTML = names.map(n => '<option value="'+esc(n)+'">').join('');
     S.names = names;
     const opts = names.includes(S.who) || !S.who ? names : names.concat([S.who]);
     $('who').innerHTML = '<option value="">👥 전체</option>' + opts.map(n => '<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
