@@ -184,10 +184,9 @@
   .export{display:flex;justify-content:center;margin-top:14px}
   .export .btn{font-size:13px;color:var(--sub)}
   .legend{display:none}
-  .v1 .grid{touch-action:pan-y}
-  .slide-l{animation:slideL .22s ease-out} .slide-r{animation:slideR .22s ease-out}
-  @keyframes slideL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
-  @keyframes slideR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+  .v1 .grid{display:block;overflow:hidden;touch-action:pan-y}
+  .track{display:flex;gap:16px;align-items:flex-start;will-change:transform}
+  .track>.month{flex:0 0 100%;min-width:0}
   .ver{text-align:center;font-size:10px;color:#c3c9d2;margin:14px 0 4px}
   html.modal-open,html.modal-open body{overflow:hidden;overscroll-behavior:none}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
@@ -251,7 +250,7 @@
   <div class="legend" id="legend"></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-17</div>
+  <div class="ver" id="ver">v1202-18</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -361,7 +360,11 @@ if (!(window.google && google.script && google.script.run)) {
     });
     return out;
   }
-  function viewYears(){ const s = startMonth(); const e = new Date(s.y, s.m+span()-1, 1); return [s.y, e.getFullYear()]; }
+  function viewYears(){
+    const s = startMonth();
+    if (S.view === 1) return [new Date(s.y, s.m-1, 1).getFullYear(), new Date(s.y, s.m+1, 1).getFullYear()];
+    const e = new Date(s.y, s.m+span()-1, 1); return [s.y, e.getFullYear()];
+  }
 
   function index(){
     S.byDay = {};
@@ -410,8 +413,12 @@ if (!(window.google && google.script && google.script.run)) {
     document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.view));
     const s = startMonth(); let html = '';
     if (S.view === 0) html = renderList(s);
+    else if (S.view === 1) {
+      html = '<div class="track" id="track">' + [-1,0,1].map(o => { const d = new Date(s.y, s.m+o, 1); return renderMonth(d.getFullYear(), d.getMonth()); }).join('') + '</div>';
+    }
     else for (let i = 0; i < S.view; i++){ const d = new Date(s.y, s.m+i, 1); html += renderMonth(d.getFullYear(), d.getMonth()); }
     $('grid').innerHTML = html;
+    if (S.view === 1) setTrack(0, false);
     $('legend').innerHTML = !S.loaded ? '' : ['🎂 생일'].concat(S.cats).map(c => '<span class="chip '+catClass(c)+'">'+esc(c)+'</span>').join('');
     const e = new Date(s.y, s.m+span()-1, 1);
     $('pY').value = s.y; $('pM').value = s.m;
@@ -583,22 +590,40 @@ if (!(window.google && google.script && google.script.run)) {
   $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
   $('today').onclick = () => { const n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); render(); };
   $('addBtn').onclick = openAdd;
-  // 1개월 보기: 달력을 좌우로 쓸어서 이전/다음 달
-  let sw = null, swiped = false;
+  // 1개월 보기: 사진 앱처럼 손가락 따라 끌리는 달 넘기기 (이전달 | 이번달 | 다음달 3장을 나란히 놓고 이동)
+  const GAP = 16;
+  function setTrack(dx, anim){
+    const t = $('track'); if (!t) return;
+    const w = $('grid').clientWidth + GAP;
+    t.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1)' : 'none';
+    t.style.transform = 'translateX(' + (-w + dx) + 'px)';
+  }
+  let sw = null, swiped = false, busy = false;
   $('grid').addEventListener('touchstart', e => {
-    if (S.view !== 1 || e.touches.length !== 1) { sw = null; return; }
-    sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    if (S.view !== 1 || busy || e.touches.length !== 1) { sw = null; return; }
+    sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dir: null, dx: 0 };
   }, { passive: true });
-  $('grid').addEventListener('touchend', e => {
+  $('grid').addEventListener('touchmove', e => {
     if (!sw) return;
-    const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t;
-    sw = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 700) {
-      swiped = true; setTimeout(() => swiped = false, 350);
-      shift(dx < 0 ? 1 : -1);
-      const g = $('grid'); g.classList.remove('slide-l','slide-r'); void g.offsetWidth; g.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
-    }
+    const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) sw.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (sw.dir === 'h') { sw.dx = dx; setTrack(dx, false); }
   }, { passive: true });
+  const endSwipe = () => {
+    if (!sw) return;
+    const s0 = sw; sw = null;
+    if (s0.dir !== 'h') return;
+    swiped = true; setTimeout(() => swiped = false, 400);
+    const w = $('grid').clientWidth + GAP, v = Math.abs(s0.dx) / Math.max(1, Date.now() - s0.t);
+    const go = (Math.abs(s0.dx) > w * 0.22 || (v > 0.35 && Math.abs(s0.dx) > 30)) ? (s0.dx < 0 ? 1 : -1) : 0;
+    setTrack(-go * w, true);
+    if (!go) return;
+    busy = true;
+    setTimeout(() => { busy = false; shift(go); }, 290);
+  };
+  $('grid').addEventListener('touchend', endSwipe, { passive: true });
+  $('grid').addEventListener('touchcancel', endSwipe, { passive: true });
+  window.addEventListener('resize', () => { if (S.view === 1) setTrack(0, false); });
 
   $('grid').onclick = e => { if (swiped) return; const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('close').onclick = () => show(false);
