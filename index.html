@@ -288,7 +288,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-28</div>
+  <div class="ver" id="ver">v1202-29</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -418,7 +418,7 @@ if (!(window.google && google.script && google.script.run)) {
   }
 
   function startMonth(){ return {y:S.y, m:S.m}; }
-  const span = () => S.view === 0 ? 3 : S.view;   // 목록은 3개월 단위
+  const span = () => S.view === 0 ? (S.listN || 12) : S.view;   // 목록은 12개월 (더 보기로 12개월씩 늘어남)
 
   // ---- 공휴일 (서버에서 연도별로 받아 폰에 저장, 6시간 지나면 다시 확인) ----
   const holName = k => (S.hol[k.slice(0,4)] || {})[k] || '';
@@ -522,8 +522,8 @@ if (!(window.google && google.script && google.script.run)) {
   function renderList(s){
     const tk = todayKey(), t0 = parse(tk), [y0, y1] = viewYears();
     const all = S.events.filter(passWho).concat(bdayEvents(y0, y1));
-    let h = '';
-    for (let i = 0; i < 3; i++){
+    let h = '', shown = 0;
+    for (let i = 0; i < span(); i++){
       const ms = new Date(s.y, s.m+i, 1), me = new Date(s.y, s.m+i+1, 0);
       const a = key(ms), b = key(me);
       const byDate = {};
@@ -532,6 +532,8 @@ if (!(window.google && google.script && google.script.run)) {
         (byDate[k] = byDate[k] || []).push(e);
       });
       const keys = Object.keys(byDate).sort();
+      if (!keys.length) continue;                            // 일정 없는 달은 건너뜀
+      shown++;
       h += '<div class="lmonth"><h3>'+(ms.getMonth()+1)+'월 <span>'+ms.getFullYear()+' · '+keys.reduce((n,k)=>n+byDate[k].length,0)+'건</span></h3>';
       if (!keys.length) h += '<div class="lempty">일정이 없어요.</div>';
       keys.forEach(k => {
@@ -549,6 +551,8 @@ if (!(window.google && google.script && google.script.run)) {
       });
       h += '</div>';
     }
+    if (!shown) h += '<div class="lmonth"><div class="lempty" style="border:0">이 기간엔 일정이 없어요.</div></div>';
+    h += '<div class="export" style="margin:4px 0 0"><button class="btn" id="moreBtn">다음 12개월 더 보기 ↓</button></div>';
     return h;
   }
 
@@ -718,15 +722,15 @@ if (!(window.google && google.script && google.script.run)) {
     for (let y = Math.min(ny-3, 2023); y <= Math.min(ny+10, 2050); y++) ys.push(y);
     $('pY').innerHTML = ys.map(y=>'<option value="'+y+'">'+y+'년</option>').join('');
     $('pM').innerHTML = Array.from({length:12},(_,i)=>'<option value="'+i+'">'+(i+1)+'월</option>').join('');
-    const pick = () => { S.y = +$('pY').value; S.m = +$('pM').value; render(); };
+    const pick = () => { S.listN = 12; S.y = +$('pY').value; S.m = +$('pM').value; render(); };
     $('pY').onchange = pick; $('pM').onchange = pick;
   })();
 
   // ---- events ----
-  $('seg').onclick = e => { if (e.target.dataset.v === undefined) return; const v = +e.target.dataset.v; S.view = v; try{localStorage.setItem('tc_view',v);}catch(_){} render(); };
-  function shift(n){ const step = span(); const d = new Date(S.y, S.m + n*step, 1); S.y = d.getFullYear(); S.m = d.getMonth(); render(); }
+  $('seg').onclick = e => { if (e.target.dataset.v === undefined) return; const v = +e.target.dataset.v; S.view = v; S.listN = 12; try{localStorage.setItem('tc_view',v);}catch(_){} render(); };
+  function shift(n){ S.listN = 12; const step = S.view === 0 ? 1 : span(); const d = new Date(S.y, S.m + n*step, 1); S.y = d.getFullYear(); S.m = d.getMonth(); render(); }
   $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
-  $('today').onclick = () => { const n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); render(); };
+  $('today').onclick = () => { S.listN = 12; const n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); render(); };
   $('addBtn').onclick = openAdd;
   // 1개월 보기: 사진 앱처럼 손가락 따라 끌리는 달 넘기기 (이전달 | 이번달 | 다음달 3장을 나란히 놓고 이동)
   const GAP = 16;
@@ -765,7 +769,8 @@ if (!(window.google && google.script && google.script.run)) {
   $('grid').addEventListener('touchcancel', endSwipe, { passive: true });
   window.addEventListener('resize', () => { if (S.view === 1) setTrack(0, false); });
 
-  $('grid').onclick = e => { if (swiped) return; const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
+  $('grid').onclick = e => { if (swiped) return;
+    if (e.target.id === 'moreBtn') { const y = window.scrollY; S.listN = (S.listN || 12) + 12; render(); window.scrollTo(0, y); return; } const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('side').onclick = e => { const r = e.target.closest('.up'); if (r) openDay(r.dataset.k); };
   // 종료일 달력이 시작일이 있는 달로 열리게: 비어 있으면 누르는 순간 시작일로 채우고, 그대로 닫으면 다시 비움
   let endAuto = false;
