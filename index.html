@@ -114,11 +114,11 @@
   .c-etc{background:#eef0f3;color:#4a5260}
 
   /* modal */
-  .scrim{position:fixed;top:0;left:0;right:0;height:100%;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .scrim{position:fixed;inset:0;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .scrim.show{display:flex}
   .sheet{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:calc(100% - 16px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   @media(min-width:640px){.scrim{align-items:center}.sheet{border-radius:18px}}
-  .sheet h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+  .sheet h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:-18px;background:#fff;z-index:2;padding:8px 0;margin-top:-8px}
   .x{border:0;background:#f0f2f5;width:32px;height:32px;border-radius:16px;font-size:16px}
   .item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;margin-bottom:6px}
   .item .t{flex:1;min-width:0}
@@ -209,7 +209,10 @@
     .nav .btn:not(.icon){flex:1}
     .acts{margin-left:0}
     #bdayBtn,#addBtn{padding:8px 12px}
-    .sheet h2{font-size:17px}
+    .sheet h2{font-size:17px;top:calc(-1 * max(14px, env(safe-area-inset-top)))}
+    .scrim{align-items:stretch;background:#fff}
+    .sheet{max-width:none;border-radius:0;max-height:none;height:100%;
+      padding:max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
     .v1 .day{min-height:78px;padding:3px 2px}
     .v1 .chip,.v3 .chip{font-size:11px;line-height:17px;padding:0 1px;text-overflow:clip;text-align:center;letter-spacing:-.4px;border-radius:4px}
     .v1 .chip .em,.v3 .chip .em,.v1 .chip .mm{display:none}
@@ -248,7 +251,7 @@
   <div class="legend" id="legend"></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-16</div>
+  <div class="ver" id="ver">v1202-17</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -487,22 +490,28 @@ if (!(window.google && google.script && google.script.run)) {
     $('fCats').innerHTML = S.cats.map(c => '<button type="button" class="'+(c===S.cat?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('');
   }
   function show(on){ $('scrim').classList.toggle('show', on); syncModal(); }
-  function syncModal(){ document.documentElement.classList.toggle('modal-open', !!document.querySelector('.scrim.show')); fitVV(); }
-
-  // iOS 키보드 대응: 보이는 영역(visualViewport)에 맞춰 패널 높이/위치 조정
-  const VV = window.visualViewport;
-  function fitVV(){
-    document.querySelectorAll('.scrim').forEach(el => {
-      el.style.height = VV ? VV.height + 'px' : '100%';
-      el.style.top = VV ? VV.offsetTop + 'px' : '0';
-    });
+  // 창이 열려 있는 동안 뒤 페이지를 고정 (iOS 가 키보드 올라올 때 페이지를 끌어올리는 것 방지)
+  let lockY = 0, locked = false;
+  function syncModal(){
+    const open = !!document.querySelector('.scrim.show'), b = document.body;
+    if (open && !locked) {
+      lockY = window.scrollY; locked = true;
+      b.style.position = 'fixed'; b.style.top = -lockY + 'px'; b.style.left = '0'; b.style.right = '0';
+    } else if (!open && locked) {
+      locked = false;
+      b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = '';
+      window.scrollTo(0, lockY);
+    }
+    document.documentElement.classList.toggle('modal-open', open);
   }
-  if (VV) { VV.addEventListener('resize', fitVV); VV.addEventListener('scroll', fitVV); }
+  // 입력칸을 누르면 창 안에서 그 칸이 보이게 스크롤
   document.addEventListener('focusin', e => {
     const t = e.target;
     if (t.closest && t.closest('.sheet') && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))
-      setTimeout(() => { fitVV(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350);
+      setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
   });
+  // 키보드가 내려가면 iOS 가 남겨둔 화면 밀림 되돌리기
+  document.addEventListener('focusout', () => setTimeout(() => { if (locked) window.scrollTo(0, 0); }, 100));
   function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
   function code(){ const c = $('fCode').value.trim(); try{ localStorage.setItem('tc_code', c); }catch(e){} return c; }
 
