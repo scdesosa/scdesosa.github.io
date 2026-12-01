@@ -97,6 +97,12 @@
   .chips{display:flex;flex-direction:column;gap:2px;margin-top:2px}
   .chip{font-size:12px;line-height:18px;border-radius:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .v3 .chip{font-size:11px;line-height:16px;padding:0 4px}
+  .day{--px:4px}
+  .chip.sp{visibility:hidden}
+  .day .chip.cl{margin-left:calc(-1 * var(--px));border-top-left-radius:0;border-bottom-left-radius:0}
+  .day .chip.cr{margin-right:calc(-1 * var(--px) - 1px);border-top-right-radius:0;border-bottom-right-radius:0}
+  .chip.cr:not(.cl){position:relative;z-index:1;overflow:visible;text-overflow:clip}   /* 막대 첫 칸 글씨는 막대 위로 이어서 보이게 */
+  .pt{font-size:.85em;margin-left:1px;opacity:.8}
   .more{font-size:11px;color:var(--sub);padding-left:4px}
   .dots{font-size:10px;line-height:12px;height:12px;letter-spacing:-1px;overflow:hidden}
 
@@ -189,11 +195,28 @@
   .export{display:flex;justify-content:center;margin-top:14px}
   .export .btn{font-size:13px;color:var(--sub)}
   .legend{display:none}
+  .todaybar{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:8px 12px;margin:0 0 10px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);font-size:13px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;cursor:pointer}
+  .todaybar::-webkit-scrollbar{display:none}
+  .todaybar:empty{display:none}
+  .todaybar b{font-weight:800;margin-right:2px;flex-shrink:0}
+  .todaybar .hl{color:var(--sun);font-weight:700;flex-shrink:0}
+  .todaybar .chip{flex-shrink:0;font-size:12px;line-height:20px;padding:0 8px;border-radius:6px}
+  .todaybar .quiet{color:var(--sub)}
+  .filters{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+  #who{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 26px 4px 8px;background:#fff;color:var(--ink);
+    -webkit-appearance:none;appearance:none;flex:0 0 auto;width:150px;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 8px center}
+  #who.on{background-color:var(--navy);color:#fff;border-color:var(--navy)}
   .v1 .grid{display:block;overflow:hidden;touch-action:pan-y;transition:height .25s ease}
   .track{display:flex;gap:16px;align-items:flex-start;will-change:transform}
   .track>.month{flex:0 0 100%;min-width:0}
   .ver{text-align:center;font-size:10px;color:#c3c9d2;margin:14px 0 4px}
   html.modal-open,html.modal-open body{overflow:hidden;overscroll-behavior:none}
+  .undo{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#1c2430;color:#fff;
+    padding:8px 8px 8px 16px;border-radius:12px;font-size:14px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:all .2s;z-index:30;white-space:nowrap}
+  .undo.show{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+  .undo button{border:0;background:#ffd666;color:#1c2430;font-weight:800;border-radius:8px;padding:7px 12px;font-size:13px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   .toast.show{opacity:1}
   .loading{color:var(--sub);text-align:center;padding:60px 0}
@@ -217,12 +240,16 @@
     .scrim{align-items:stretch;background:#fff}
     .sheet{max-width:none;border-radius:0;max-height:none;height:100%;
       padding:max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-    .v1 .day{min-height:78px;padding:3px 2px}
+    .v1 .day{min-height:78px;padding:3px 2px;--px:2px}
     .hn{display:block;margin:0;font-size:9px;line-height:11px;overflow:hidden;text-overflow:clip;letter-spacing:-.5px;text-align:left;padding-left:2px}
     .v3 .hn{display:none}
     .v1 .chip,.v3 .chip{font-size:11px;line-height:17px;padding:0 1px;text-overflow:clip;text-align:center;letter-spacing:-.4px;border-radius:4px}
     .v1 .chip .em,.v3 .chip .em,.v1 .chip .mm{display:none}
-    .v1 .legend,.v3 .legend{display:flex;gap:4px;justify-content:space-between;margin:-4px 0 10px;overflow-x:auto;scrollbar-width:none}
+    .v1 .chip.c-bday .em,.v3 .chip.c-bday .em{display:inline;font-size:9px;letter-spacing:-1px}   /* 생일은 🎂 유지 */
+    .v1 .chip.cr:not(.cl),.v3 .chip.cr:not(.cl){text-align:left;padding-left:3px}
+    .v1 .legend,.v3 .legend{display:flex;flex:1;min-width:0;gap:4px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+    .filters{margin:-2px 0 10px}
+    #who{width:88px;max-width:none;text-overflow:ellipsis}
     .legend::-webkit-scrollbar{display:none}
     .legend .chip{flex:1 0 auto;text-align:center;font-size:11px;line-height:20px;padding:0 6px;border-radius:6px;letter-spacing:-.3px}
     .v3 .grid{grid-template-columns:1fr}
@@ -254,11 +281,12 @@
     </div>
     </div>
   </div>
-  <div class="legend" id="legend"></div>
+  <div class="todaybar" id="todayBar"></div>
+  <div class="filters"><select id="who" aria-label="사람별 보기"><option value="">👥 전체</option></select><div class="legend" id="legend"></div></div>
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-22</div>
+  <div class="ver" id="ver">v1202-24</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -271,8 +299,9 @@
         <label>시작일<input type="date" id="fStart" required></label>
         <label>종료일 (선택)<input type="date" id="fEnd"></label>
       </div>
-      <label>이름<input id="fName" maxlength="40" placeholder="예: 홍길동" required></label>
+      <label>이름<input id="fName" list="names" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
       <label>구분<div class="cats" id="fCats"></div></label>
+      <div class="seg2" id="fPart" style="display:none"><button type="button" data-p="" class="on">종일</button><button type="button" data-p="오전">오전 반차</button><button type="button" data-p="오후">오후 반차</button></div>
       <div class="hint">생일은 <a id="toBday">🎂 생일</a>에 등록하면 매년 자동으로 떠요.</div>
       <label>메모 (선택)<input id="fMemo" maxlength="100" placeholder="예: 결혼식, 제주도"></label>
       <label id="codeWrap" style="display:none">팀 코드<input id="fCode" inputmode="numeric" placeholder="수정하려면 팀 코드 입력"></label>
@@ -287,7 +316,7 @@
     <div class="bdlist" id="bList"></div>
     <form id="bForm" autocomplete="off">
       <div class="editing" id="bEditBar" style="display:none"><span>✏️ 생일 수정 중</span><a id="bEditCancel">취소</a></div>
-      <label>이름<input id="bName" maxlength="40" placeholder="예: 홍길동" required></label>
+      <label>이름<input id="bName" list="names" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
       <div class="seg2" id="bType"><button type="button" data-l="0" class="on">양력</button><button type="button" data-l="1">음력</button></div>
       <div class="row2">
         <label>월<select id="bM"></select></label>
@@ -302,6 +331,8 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo"><span id="undoMsg"></span><button type="button" id="undoBtn">되돌리기</button></div>
+<datalist id="names"></datalist>
 
 <script>
 /* ▼▼ 데이터 서버 (Apps Script 웹앱 /exec 주소) ▼▼ */
@@ -329,7 +360,7 @@ if (!(window.google && google.script && google.script.run)) {
 (function(){
   const $ = id => document.getElementById(id);
   const DOW = ['일','월','화','수','목','금','토'];
-  const S = { view:1, y:0, m:0, events:[], birthdays:[], byDay:{}, cats:[], needCode:false, cat:'', bLunar:false, editId:null, bEditId:null, loaded:false, hol:{}, holReq:{} };
+  const S = { view:1, y:0, m:0, events:[], birthdays:[], byDay:{}, cats:[], needCode:false, cat:'', bLunar:false, editId:null, bEditId:null, loaded:false, hol:{}, holReq:{}, part:'', undo:null, who:'' };
   const LC = new KoreanLunarCalendar();
   const now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth();
   try { const v = +localStorage.getItem('tc_view'); if ([0,1,3,6,12].includes(v) && localStorage.getItem('tc_view') !== null) S.view = v; } catch(e){}
@@ -341,7 +372,7 @@ if (!(window.google && google.script && google.script.run)) {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const catClass = c => /생일/.test(c)?'c-bday':/휴가/.test(c)?'c-vac':/경조/.test(c)?'c-fam':/출장/.test(c)?'c-trip':/행사/.test(c)?'c-party':'c-etc';
   const emoji = c => { const m = String(c).match(/^\S+/); return m && !/[가-힣A-Za-z0-9]/.test(m[0]) ? m[0] : '•'; };
-  const label = e => (e.cat ? emoji(e.cat)+' ' : '') + e.name;
+  const label = e => (e.cat ? emoji(e.cat)+' ' : '') + e.name + (e.part ? ' ('+e.part+' 반차)' : '');
 
   // 그 해(year)의 생일 양력 날짜. 음력은 그 해 음력 날짜를 양력으로 변환
   function bdayIn(b, year){
@@ -357,9 +388,10 @@ if (!(window.google && google.script && google.script.run)) {
     }
     return null;   // 지원 범위(~2050) 밖
   }
+  const passWho = e => !S.who || String(e.name).trim() === S.who;
   function bdayEvents(y0, y1){
     const out = [];
-    S.birthdays.forEach(b => {
+    S.birthdays.filter(passWho).forEach(b => {
       for (let y = y0 - 1; y <= y1; y++) {
         const k = bdayIn(b, y); if (!k) continue;
         if (k.slice(0,4) < String(y0) || k.slice(0,4) > String(y1)) continue;
@@ -377,7 +409,7 @@ if (!(window.google && google.script && google.script.run)) {
   function index(){
     S.byDay = {};
     const [y0, y1] = viewYears();
-    S.events.concat(bdayEvents(y0, y1)).forEach(e => {
+    S.events.filter(passWho).concat(bdayEvents(y0, y1)).forEach(e => {
       let d = parse(e.start); const end = parse(e.end); let guard = 0;
       while (d <= end && guard++ < 100) { (S.byDay[key(d)] = S.byDay[key(d)] || []).push(e); d.setDate(d.getDate()+1); }
     });
@@ -412,24 +444,51 @@ if (!(window.google && google.script && google.script.run)) {
     const tk = todayKey(); const v = S.view;
     let h = '<div class="month"><div class="mhead">'+(m+1)+'월 <span>'+y+'</span></div>';
     h += '<div class="dow">'+DOW.map(d=>'<div>'+d+'</div>').join('')+'</div><div class="days">';
-    for (let i = 0; i < weeks*7; i++){
-      const d = new Date(start); d.setDate(start.getDate()+i);
-      const k = key(d), out = d.getMonth() !== m, evs = S.byDay[k] || [];
-      const hn = holName(k);
-      const cls = ['day', i%7===0?'sun':'', i%7===6?'sat':'', hn?'hol':'', out?'out':'', k===tk?'today':''].join(' ');
-      h += '<div class="'+cls+'" data-k="'+k+'"'+(hn?' title="'+esc(hn)+'"':'')+'><span class="n">'+d.getDate()+'</span>'+(hn && v <= 3 ? '<span class="hn">'+esc(hn)+'</span>' : '');
-      if (evs.length && !(out && v >= 6)) {
-        if (v <= 3) {
-          const max = v === 1 ? 4 : 3;
-          h += '<div class="chips">' + evs.slice(0,max).map(e =>
-            '<div class="chip '+catClass(e.cat)+'" title="'+esc(label(e)+(e.memo?' · '+e.memo:''))+'">'+(e.cat?'<span class="em">'+esc(emoji(e.cat))+' </span>':'')+esc(e.name)+(v===1&&e.memo?'<span class="mm"> · '+esc(e.memo)+'</span>':'')+'</div>').join('');
-          if (evs.length > max) h += '<div class="more">+'+(evs.length-max)+'</div>';
-          h += '</div>';
-        } else {
-          h += '<div class="dots">'+evs.slice(0,3).map(e=>esc(emoji(e.cat))).join('')+'</div>';
-        }
-      } else if (v >= 6) h += '<div class="dots"></div>';
-      h += '</div>';
+    for (let w = 0; w < weeks; w++){
+      const ws = new Date(start); ws.setDate(start.getDate() + w*7);
+      const we = new Date(ws); we.setDate(ws.getDate() + 6);
+      const wsK = key(ws), weK = key(we);
+      // 이번 주에 걸친 일정들을 줄(lane)에 배치: 여러 날 일정은 같은 줄을 유지해서 막대로 이어짐
+      const lane = new Map();
+      if (v <= 3) {
+        const set = new Set();
+        for (let i = 0; i < 7; i++){ const d = new Date(ws); d.setDate(ws.getDate()+i); (S.byDay[key(d)] || []).forEach(e => set.add(e)); }
+        const seg = e => [e.start < wsK ? wsK : e.start, e.end > weK ? weK : e.end];
+        const arr = [...set].sort((a, b) => { const A = seg(a), B = seg(b);
+          return A[0].localeCompare(B[0]) || B[1].localeCompare(A[1]) || (a.kind === 'bday' ? -1 : 0) - (b.kind === 'bday' ? -1 : 0) || a.name.localeCompare(b.name); });
+        const ends = [];
+        arr.forEach(e => { const [s0, e0] = seg(e);
+          let L = ends.findIndex(x => x < s0); if (L === -1) { L = ends.length; ends.push(e0); } else ends[L] = e0;
+          lane.set(e, { L, s0, e0 }); });
+      }
+      for (let i = 0; i < 7; i++){
+        const d = new Date(ws); d.setDate(ws.getDate()+i);
+        const k = key(d), out = d.getMonth() !== m, evs = S.byDay[k] || [];
+        const hn = holName(k);
+        const cls = ['day', i===0?'sun':'', i===6?'sat':'', hn?'hol':'', out?'out':'', k===tk?'today':''].join(' ');
+        h += '<div class="'+cls+'" data-k="'+k+'"'+(hn?' title="'+esc(hn)+'"':'')+'><span class="n">'+d.getDate()+'</span>'+(hn && v <= 3 ? '<span class="hn">'+esc(hn)+'</span>' : '');
+        if (evs.length && !(out && v >= 6)) {
+          if (v <= 3) {
+            const max = v === 1 ? 4 : 3, slots = [];
+            evs.forEach(e => { const inf = lane.get(e); if (inf && inf.L < max) slots[inf.L] = e; });
+            const hidden = evs.filter(e => { const inf = lane.get(e); return !inf || inf.L >= max; }).length;
+            h += '<div class="chips">';
+            for (let L = 0; L < slots.length; L++){
+              const e = slots[L];
+              if (!e) { h += '<div class="chip sp">&nbsp;</div>'; continue; }
+              const inf = lane.get(e), first = k === inf.s0, last = k === inf.e0;
+              const txt = first ? (e.cat ? '<span class="em">'+esc(emoji(e.cat))+' </span>' : '') + esc(e.name) + (e.part ? '<span class="pt">½</span>' : '') +
+                                  (v === 1 && e.memo ? '<span class="mm"> · '+esc(e.memo)+'</span>' : '') : '&nbsp;';
+              h += '<div class="chip '+catClass(e.cat)+(first?'':' cl')+(last?'':' cr')+'" title="'+esc(label(e)+(e.memo?' · '+e.memo:''))+'">'+txt+'</div>';
+            }
+            if (hidden) h += '<div class="more">+'+hidden+'</div>';
+            h += '</div>';
+          } else {
+            h += '<div class="dots">'+evs.slice(0,3).map(e=>esc(emoji(e.cat))).join('')+'</div>';
+          }
+        } else if (v >= 6) h += '<div class="dots"></div>';
+        h += '</div>';
+      }
     }
     return h + '</div></div>';
   }
@@ -447,6 +506,8 @@ if (!(window.google && google.script && google.script.run)) {
     else for (let i = 0; i < S.view; i++){ const d = new Date(s.y, s.m+i, 1); html += renderMonth(d.getFullYear(), d.getMonth()); }
     $('grid').innerHTML = html;
     if (S.view === 1) setTrack(0, false); else $('grid').style.height = '';
+    $('who').classList.toggle('on', !!S.who);
+    renderToday();
     $('legend').innerHTML = !S.loaded ? '' : ['🎂 생일'].concat(S.cats).map(c => '<span class="chip '+catClass(c)+'">'+esc(c)+'</span>').join('');
     const e = new Date(s.y, s.m+span()-1, 1);
     $('pY').value = s.y; $('pM').value = s.m;
@@ -458,7 +519,7 @@ if (!(window.google && google.script && google.script.run)) {
 
   function renderList(s){
     const tk = todayKey(), t0 = parse(tk), [y0, y1] = viewYears();
-    const all = S.events.concat(bdayEvents(y0, y1));
+    const all = S.events.filter(passWho).concat(bdayEvents(y0, y1));
     let h = '';
     for (let i = 0; i < 3; i++){
       const ms = new Date(s.y, s.m+i, 1), me = new Date(s.y, s.m+i+1, 0);
@@ -489,16 +550,30 @@ if (!(window.google && google.script && google.script.run)) {
     return h;
   }
 
+  // ---- 오늘 요약 한 줄 ----
+  function renderToday(){
+    if (!S.loaded) { $('todayBar').innerHTML = ''; return; }
+    const tk = todayKey(), d = parse(tk), ty = d.getFullYear();
+    const list = S.events.filter(passWho).filter(e => e.start <= tk && e.end >= tk)
+      .concat(bdayEvents(ty, ty).filter(e => e.start === tk))
+      .sort((a, b) => (a.kind === 'bday' ? -1 : 0) - (b.kind === 'bday' ? -1 : 0) || a.name.localeCompare(b.name, 'ko'));
+    const hn = holName(tk);
+    $('todayBar').innerHTML = '<b>오늘 ' + (d.getMonth()+1) + '/' + d.getDate() + '(' + DOW[d.getDay()] + ')</b>' +
+      (hn ? '<span class="hl">' + esc(hn) + '</span>' : '') +
+      (list.length ? list.map(e => '<span class="chip ' + catClass(e.cat) + '">' + esc(label(e)) + '</span>').join('')
+                   : '<span class="quiet">' + (S.who ? esc(S.who) + ' 일정 없음' : '오늘은 조용해요 🙂') + '</span>');
+  }
+
   function renderUpcoming(){
     const tk = todayKey(), lim = new Date(); lim.setDate(lim.getDate()+30); const lk = key(lim);
     const ty = new Date().getFullYear();
-    const list = S.events.concat(bdayEvents(ty, ty+1)).filter(e => e.end >= tk && e.start <= lk).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,12);
+    const list = S.events.filter(passWho).concat(bdayEvents(ty, ty+1)).filter(e => e.end >= tk && e.start <= lk).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,12);
     const t0 = parse(tk);
     $('side').innerHTML = '<h3>다가오는 30일</h3>' + (!S.loaded ? '<div class="empty">불러오는 중…</div>' : list.length ? list.map(e => {
       const diff = Math.round((parse(e.start) - t0)/864e5);
       const ds = e.start.slice(5).replace('-','/') + (e.end!==e.start ? '~'+e.end.slice(5).replace('-','/') : '');
       const tk2 = todayKey(), at = e.start < tk2 ? tk2 : e.start;   // 진행 중인 일정은 오늘 날짜로 열기
-      return '<div class="up" data-k="'+at+'"><span class="d">'+ds+'</span><span class="chip '+catClass(e.cat)+'">'+esc(label(e))+'</span><span style="color:var(--sub);font-size:13px">'+esc(e.memo)+'</span><span class="dd">'+(diff<=0?'진행중':'D-'+diff)+'</span></div>';
+      return '<div class="up" data-k="'+at+'"><span class="d">'+ds+'</span><span class="chip '+catClass(e.cat)+'">'+esc(label(e))+'</span><span style="color:var(--sub);font-size:13px">'+esc(e.memo)+'</span><span class="dd">'+(diff<=0?(e.end!==e.start?'진행중':'오늘'):'D-'+diff)+'</span></div>';
     }).join('') : '<div class="empty">예정된 일정이 없어요.</div>');
   }
 
@@ -517,14 +592,22 @@ if (!(window.google && google.script && google.script.run)) {
   }
   function openAdd(){ $('mTitle').textContent = '새 일정'; $('mList').innerHTML = ''; resetForm(todayKey()); show(true); setTimeout(()=>$('fName').focus(),50); }
   function resetForm(k){
-    S.editId = null; $('editBar').style.display = 'none'; $('save').textContent = '저장';
-    $('fStart').value = k; $('fEnd').value = ''; $('fName').value = ''; $('fMemo').value = ''; $('err').textContent = '';
+    S.editId = null; S.part = ''; $('editBar').style.display = 'none'; $('save').textContent = '저장';
+    $('fStart').value = k; $('fEnd').value = ''; $('fEnd').min = k; $('fName').value = ''; $('fMemo').value = ''; $('err').textContent = '';
     S.cat = S.cats[0] || ''; drawCats();
     $('codeWrap').style.display = S.needCode ? '' : 'none';
     try { $('fCode').value = localStorage.getItem('tc_code') || ''; } catch(e){}
   }
   function drawCats(){
     $('fCats').innerHTML = S.cats.map(c => '<button type="button" class="'+(c===S.cat?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('');
+    drawPart();
+  }
+  // 반차: 휴가이면서 하루짜리일 때만 고를 수 있음
+  function drawPart(){
+    const ok = /휴가/.test(S.cat) && !$('fEnd').value;
+    if (!ok) S.part = '';
+    $('fPart').style.display = ok ? '' : 'none';
+    document.querySelectorAll('#fPart button').forEach(b => b.classList.toggle('on', b.dataset.p === S.part));
   }
   function show(on){ $('scrim').classList.toggle('show', on); syncModal(); }
   // 창이 열려 있는 동안 뒤 페이지를 고정 (iOS 가 키보드 올라올 때 페이지를 끌어올리는 것 방지)
@@ -556,7 +639,14 @@ if (!(window.google && google.script && google.script.run)) {
   function apply(data, fromCache){
     if (!fromCache) { try { localStorage.setItem('tc_data', JSON.stringify(data)); } catch(e){} }
     S.loaded = true;
-    $('toast').classList.remove('show'); S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode; render(); if ($('bScrim').classList.contains('show')) drawBList(); }
+    $('toast').classList.remove('show'); S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode;
+    const names = [...new Set(S.events.map(e => e.name.trim()).concat(S.birthdays.map(b => b.name.trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+    $('names').innerHTML = names.map(n => '<option value="'+esc(n)+'">').join('');
+    S.names = names;
+    const opts = names.includes(S.who) || !S.who ? names : names.concat([S.who]);
+    $('who').innerHTML = '<option value="">👥 전체</option>' + opts.map(n => '<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+    $('who').value = S.who;
+    render(); if ($('bScrim').classList.contains('show')) drawBList(); }
   function load(){ google.script.run.withSuccessHandler(apply).withFailureHandler(e=>{ $('grid').innerHTML='<div class="loading">불러오지 못했어요: '+esc(e.message)+'</div>'; }).getData(); }
 
   // ---- 내 캘린더로 내보내기 (.ics / 구글 캘린더) ----
@@ -598,11 +688,28 @@ if (!(window.google && google.script && google.script.run)) {
   $('exportBtn').onclick = () => {
     const s = startMonth(), a = key(new Date(s.y, s.m, 1)), b = key(new Date(s.y, s.m + span(), 0));
     const [y0, y1] = viewYears();
-    const list = S.events.concat(bdayEvents(y0, y1)).filter(e => e.end >= a && e.start <= b);
+    const list = S.events.filter(passWho).concat(bdayEvents(y0, y1)).filter(e => e.end >= a && e.start <= b);
     if (!list.length) { toast('이 기간엔 일정이 없어요'); return; }
     if (!confirm($('exportBtn').dataset.range + ' 일정 ' + list.length + '건을 내 캘린더에 추가할까요?\n(생일은 그 해 날짜로 들어가요)')) return;
     downloadICS(list.map(e => icsEvent(e, false)), '대소사_' + ymd(a) + '-' + ymd(b) + '.ics');
   };
+
+  // ---- 삭제 되돌리기 ----
+  function offerUndo(kind, data){
+    S.undo = { kind, data };
+    $('undoMsg').textContent = (kind === 'bday' ? '🎂 ' : '') + data.name + ' 삭제했어요';
+    $('undo').classList.add('show');
+    clearTimeout(offerUndo.t); offerUndo.t = setTimeout(() => { $('undo').classList.remove('show'); S.undo = null; }, 7000);
+  }
+  $('undoBtn').onclick = () => {
+    const u = S.undo; if (!u) return;
+    S.undo = null; $('undo').classList.remove('show'); $('undoBtn').disabled = true;
+    const r = google.script.run.withSuccessHandler(d => { apply(d); toast('되돌렸어요'); $('undoBtn').disabled = false; })
+      .withFailureHandler(err => { toast('되돌리지 못했어요: ' + err.message); $('undoBtn').disabled = false; });
+    u.kind === 'bday' ? r.addBirthday(u.data, code()) : r.addEvent(u.data, code());
+  };
+  const evCopy = e => ({ start:e.start, end:e.end !== e.start ? e.end : '', name:e.name, cat:e.cat, memo:e.memo, part:e.part || '' });
+  const bCopy = b => ({ name:b.name, m:b.m, d:b.d, lunar:b.lunar, leap:b.leap });
 
   // ---- 기준월 선택 ----
   (function(){
@@ -659,11 +766,31 @@ if (!(window.google && google.script && google.script.run)) {
 
   $('grid').onclick = e => { if (swiped) return; const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('side').onclick = e => { const r = e.target.closest('.up'); if (r) openDay(r.dataset.k); };
+  // 종료일 달력이 시작일이 있는 달로 열리게: 비어 있으면 누르는 순간 시작일로 채우고, 그대로 닫으면 다시 비움
+  let endAuto = false;
+  const syncEndMin = () => {
+    $('fEnd').min = $('fStart').value || '';
+    if ($('fEnd').value && $('fStart').value && $('fEnd').value < $('fStart').value) $('fEnd').value = '';
+  };
+  const primeEnd = () => { if (!$('fEnd').value && $('fStart').value) { $('fEnd').value = $('fStart').value; endAuto = true; } };
+  $('fStart').addEventListener('change', syncEndMin);
+  $('fStart').addEventListener('input', syncEndMin);
+  $('fEnd').addEventListener('pointerdown', primeEnd);
+  $('fEnd').addEventListener('touchstart', primeEnd, { passive: true });
+  $('fEnd').addEventListener('focus', primeEnd);
+  $('fEnd').addEventListener('change', () => { endAuto = $('fEnd').value === $('fStart').value && endAuto; });
+  $('fEnd').addEventListener('blur', () => { if (endAuto && $('fEnd').value === $('fStart').value) $('fEnd').value = ''; endAuto = false; drawPart(); });
+
+  try { S.who = localStorage.getItem('tc_who') || ''; } catch(e){}
+  $('who').onchange = () => { S.who = $('who').value; try { localStorage.setItem('tc_who', S.who); } catch(e){} render(); toast(S.who ? '👤 ' + S.who + ' 일정만 보기' : '👥 전체 보기'); };
+  $('todayBar').onclick = () => openDay(todayKey());
   $('close').onclick = () => show(false);
   $('editCancel').onclick = () => resetForm($('fStart').value || todayKey());
   $('scrim').onclick = e => { if (e.target === $('scrim')) show(false); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
   $('fCats').onclick = e => { const c = e.target.dataset.c; if (c) { S.cat = c; drawCats(); } };
+  $('fPart').onclick = e => { if (e.target.dataset.p !== undefined) { S.part = e.target.dataset.p; drawPart(); } };
+  $('fEnd').addEventListener('change', drawPart);
   $('mList').onclick = e => {
     const ds = e.target.dataset || {};
     if (ds.cal !== undefined) { $('calrow'+ds.cal).classList.toggle('show'); return; }
@@ -674,8 +801,9 @@ if (!(window.google && google.script && google.script.run)) {
       if (e.target.dataset.kind === 'bday') { const b = S.birthdays.find(x => x.id === eid); show(false); openB(); if (b) editB(b); return; }
       const ev = S.events.find(x => x.id === eid); if (!ev) return;
       S.editId = eid;
-      $('fStart').value = ev.start; $('fEnd').value = ev.end !== ev.start ? ev.end : '';
+      $('fStart').value = ev.start; $('fEnd').value = ev.end !== ev.start ? ev.end : ''; $('fEnd').min = ev.start;
       $('fName').value = ev.name; $('fMemo').value = ev.memo; $('err').textContent = '';
+      S.part = ev.part || '';
       S.cat = ev.cat; if (ev.cat && !S.cats.includes(ev.cat)) S.cats = S.cats.concat([ev.cat]); drawCats();
       $('editBar').style.display = ''; $('save').textContent = '수정 저장';
       $('form').scrollIntoView({behavior:'smooth', block:'start'}); $('fName').focus();
@@ -685,14 +813,16 @@ if (!(window.google && google.script && google.script.run)) {
     const isB = e.target.dataset.kind === 'bday';
     if (!confirm(isB ? '이 생일을 삭제할까요? (매년 반복도 같이 지워져요)' : '이 일정을 삭제할까요?')) return;
     e.target.disabled = true;
-    const r = google.script.run.withSuccessHandler(d => { apply(d); show(false); toast('삭제했어요'); })
+    const gone = isB ? S.birthdays.find(x => x.id === id) : S.events.find(x => x.id === id);
+    const r = google.script.run.withSuccessHandler(d => { apply(d); show(false); if (gone) offerUndo(isB ? 'bday' : 'ev', isB ? bCopy(gone) : evCopy(gone)); else toast('삭제했어요'); })
       .withFailureHandler(err => { e.target.disabled = false; $('err').textContent = err.message; });
     isB ? r.deleteBirthday(id, code()) : r.deleteEvent(id, code());
   };
   $('form').onsubmit = e => {
     e.preventDefault();
-    const ev = { start:$('fStart').value, end:$('fEnd').value, name:$('fName').value.trim(), cat:S.cat, memo:$('fMemo').value.trim() };
+    const ev = { start:$('fStart').value, end:$('fEnd').value, name:$('fName').value.trim(), cat:S.cat, memo:$('fMemo').value.trim(), part:S.part };
     if (!ev.start || !ev.name) { $('err').textContent = '시작일과 이름은 꼭 넣어 주세요.'; return; }
+    if (ev.end === ev.start) ev.end = '';
     if (ev.end && ev.end < ev.start) { $('err').textContent = '종료일이 시작일보다 빨라요.'; return; }
     const editing = S.editId, label0 = editing ? '수정 저장' : '저장';
     $('save').disabled = true; $('save').textContent = '저장 중…';
@@ -775,7 +905,8 @@ if (!(window.google && google.script && google.script.run)) {
     const id = e.target.dataset && e.target.dataset.id; if (!id) return;
     if (!confirm('이 생일을 삭제할까요?')) return;
     e.target.disabled = true;
-    google.script.run.withSuccessHandler(d => { apply(d); toast('삭제했어요'); })
+    const gone = S.birthdays.find(x => x.id === id);
+    google.script.run.withSuccessHandler(d => { apply(d); if (gone) offerUndo('bday', bCopy(gone)); else toast('삭제했어요'); })
       .withFailureHandler(err => { e.target.disabled = false; $('bErr').textContent = err.message; }).deleteBirthday(id, bcode());
   };
   $('bForm').onsubmit = e => {
