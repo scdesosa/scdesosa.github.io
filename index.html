@@ -435,7 +435,7 @@ if (!(window.google && google.script && google.script.run)) {
   function code(){ const c = $('fCode').value.trim(); try{ localStorage.setItem('tc_code', c); }catch(e){} return c; }
 
   // ---- server ----
-  function apply(data){ S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode; render(); if ($('bScrim').classList.contains('show')) drawBList(); }
+  function apply(data){ $('toast').classList.remove('show'); S.events = data.events; S.birthdays = data.birthdays || []; S.cats = data.categories; S.needCode = data.needCode; render(); if ($('bScrim').classList.contains('show')) drawBList(); }
   function load(){ google.script.run.withSuccessHandler(apply).withFailureHandler(e=>{ $('grid').innerHTML='<div class="loading">불러오지 못했어요: '+esc(e.message)+'</div>'; }).getData(); }
 
   // ---- 기준월 선택 ----
@@ -555,6 +555,8 @@ if (!(window.google && google.script && google.script.run)) {
   };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('bScrim').classList.remove('show'); });
 
+  render();                      // 데이터 오기 전에 이번 달 달력부터 바로 표시
+  toast('불러오는 중…');
   load();
   setInterval(() => { if (!document.hidden && !$('scrim').classList.contains('show') && !$('bScrim').classList.contains('show')) load(); }, 60000);
 })();
