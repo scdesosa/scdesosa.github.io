@@ -228,7 +228,7 @@
   </div>
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
-  <div class="ver">v1202-6</div>
+  <div class="ver">v1202-7</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -316,8 +316,7 @@ if (!(window.google && google.script && google.script.run)) {
   // 그 해(year)의 생일 양력 날짜. 음력은 그 해 음력 날짜를 양력으로 변환
   function bdayIn(b, year){
     if (!b.lunar){
-      let d = b.d;
-      if (b.m === 2 && d === 29 && new Date(year,1,29).getMonth() !== 1) d = 28;   // 2/29 생일은 평년엔 2/28
+      const d = Math.min(b.d, new Date(year, b.m, 0).getDate());   // 그 달 마지막 날을 넘지 않게 (2/29 → 평년엔 2/28)
       return year+'-'+pad(b.m)+'-'+pad(d);
     }
     for (const leap of (b.leap ? [true,false] : [false])) {          // 윤달 생일: 그 해 윤달 없으면 평달
@@ -546,7 +545,9 @@ if (!(window.google && google.script && google.script.run)) {
     }).join('') : '<div class="empty">등록된 생일이 없어요.</div>';
   }
   function fillDays(){
-    const max = S.bLunar ? 30 : 31, cur = +$('bD').value || 1;
+    const m = +$('bM').value || 1;
+    const max = S.bLunar ? 30 : [31,29,31,30,31,30,31,31,30,31,30,31][m-1];   // 양력: 월별 일수 (2월은 29일까지), 음력: 30일
+    const cur = +$('bD').value || 1;
     $('bD').innerHTML = Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'일</option>').join('');
     $('bD').value = Math.min(cur, max);
     preview();
@@ -588,7 +589,7 @@ if (!(window.google && google.script && google.script.run)) {
   $('bClose').onclick = () => $('bScrim').classList.remove('show');
   $('bScrim').onclick = e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('show'); };
   $('bType').onclick = e => { if (e.target.dataset.l) setLunar(e.target.dataset.l === '1'); };
-  $('bM').onchange = preview; $('bD').onchange = preview; $('bLeap').onchange = preview;
+  $('bM').onchange = fillDays; $('bD').onchange = preview; $('bLeap').onchange = preview;
   $('bEditCancel').onclick = bReset;
   $('bList').onclick = e => {
     const eid = e.target.dataset && e.target.dataset.edit;
