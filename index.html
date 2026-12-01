@@ -106,6 +106,8 @@
   .up{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
   .up:first-of-type{border-top:0}
   .up .d{width:78px;color:var(--sub);font-weight:600;font-size:13px;flex-shrink:0}
+  .up{cursor:pointer;border-radius:8px;transition:background .12s}
+  .up:hover,.up:active{background:#f3f6fb}
   .up .dd{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent)}
 
   /* category colors */
@@ -256,7 +258,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-21</div>
+  <div class="ver" id="ver">v1202-22</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -495,7 +497,8 @@ if (!(window.google && google.script && google.script.run)) {
     $('side').innerHTML = '<h3>다가오는 30일</h3>' + (!S.loaded ? '<div class="empty">불러오는 중…</div>' : list.length ? list.map(e => {
       const diff = Math.round((parse(e.start) - t0)/864e5);
       const ds = e.start.slice(5).replace('-','/') + (e.end!==e.start ? '~'+e.end.slice(5).replace('-','/') : '');
-      return '<div class="up"><span class="d">'+ds+'</span><span class="chip '+catClass(e.cat)+'">'+esc(label(e))+'</span><span style="color:var(--sub);font-size:13px">'+esc(e.memo)+'</span><span class="dd">'+(diff<=0?'진행중':'D-'+diff)+'</span></div>';
+      const tk2 = todayKey(), at = e.start < tk2 ? tk2 : e.start;   // 진행 중인 일정은 오늘 날짜로 열기
+      return '<div class="up" data-k="'+at+'"><span class="d">'+ds+'</span><span class="chip '+catClass(e.cat)+'">'+esc(label(e))+'</span><span style="color:var(--sub);font-size:13px">'+esc(e.memo)+'</span><span class="dd">'+(diff<=0?'진행중':'D-'+diff)+'</span></div>';
     }).join('') : '<div class="empty">예정된 일정이 없어요.</div>');
   }
 
@@ -655,6 +658,7 @@ if (!(window.google && google.script && google.script.run)) {
   window.addEventListener('resize', () => { if (S.view === 1) setTrack(0, false); });
 
   $('grid').onclick = e => { if (swiped) return; const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
+  $('side').onclick = e => { const r = e.target.closest('.up'); if (r) openDay(r.dataset.k); };
   $('close').onclick = () => show(false);
   $('editCancel').onclick = () => resetForm($('fStart').value || todayKey());
   $('scrim').onclick = e => { if (e.target === $('scrim')) show(false); };
