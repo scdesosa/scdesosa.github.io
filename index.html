@@ -294,7 +294,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-34</div>
+  <div class="ver" id="ver">v1203-35</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -659,7 +659,21 @@ if (!(window.google && google.script && google.script.run)) {
     $('who').innerHTML = '<option value="">👥 전체</option>' + opts.map(n => '<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
     $('who').value = S.who;
     render(); if ($('bScrim').classList.contains('show')) drawBList(); }
-  function load(){ google.script.run.withSuccessHandler(apply).withFailureHandler(e=>{ $('grid').innerHTML='<div class="loading">불러오지 못했어요: '+esc(e.message)+'</div>'; }).getData(); }
+  function load(){ google.script.run.withSuccessHandler(d => { if (!S.pending) apply(d); }).withFailureHandler(e=>{ if (!S.loaded) $('grid').innerHTML='<div class="loading">불러오지 못했어요: '+esc(e.message)+'</div>'; else toast('불러오지 못했어요: '+e.message); }).getData(); }
+
+  // ---- 먼저 화면에 반영하고, 저장은 뒤에서 (실패하면 서버 데이터로 되돌림) ----
+  S.pending = 0;
+  function saveBg(mutate, callFn, failMsg){
+    mutate(); render(); if ($('bScrim').classList.contains('show')) drawBList();
+    S.pending++;
+    const r = google.script.run
+      .withSuccessHandler(d => { S.pending--; if (!S.pending) apply(d); })
+      .withFailureHandler(err => { S.pending--; toast((failMsg || '저장 실패') + ': ' + err.message + ' — 원래대로 되돌렸어요'); load(); });
+    callFn(r);
+  }
+  const isTmp = id => /^tmp/.test(String(id));
+  const busyTmp = () => { toast('방금 저장한 항목이라 잠시 후 다시 눌러주세요'); };
+  const needCodeFirst = (inp, errEl) => { if (S.needCode && !inp.value.trim()) { errEl.textContent = '팀 코드를 입력해 주세요.'; return true; } return false; };
 
   // ---- 내 캘린더로 내보내기 (.ics / 구글 캘린더) ----
   const ymd = k => k.replace(/-/g, '');
@@ -715,10 +729,12 @@ if (!(window.google && google.script && google.script.run)) {
   }
   $('undoBtn').onclick = () => {
     const u = S.undo; if (!u) return;
-    S.undo = null; $('undo').classList.remove('show'); $('undoBtn').disabled = true;
-    const r = google.script.run.withSuccessHandler(d => { apply(d); toast('되돌렸어요'); $('undoBtn').disabled = false; })
-      .withFailureHandler(err => { toast('되돌리지 못했어요: ' + err.message); $('undoBtn').disabled = false; });
-    u.kind === 'bday' ? r.addBirthday(u.data, code()) : r.addEvent(u.data, code());
+    S.undo = null; $('undo').classList.remove('show');
+    const tmp = u.kind === 'bday' ? Object.assign({ id: 'tmp' + Date.now() }, u.data)
+                                  : Object.assign({ id: 'tmp' + Date.now() }, u.data, { end: u.data.end || u.data.start });
+    saveBg(() => { (u.kind === 'bday' ? S.birthdays : S.events).push(tmp); },
+           r => u.kind === 'bday' ? r.addBirthday(u.data, code()) : r.addEvent(u.data, code()), '되돌리기 실패');
+    toast('되돌렸어요');
   };
   const evCopy = e => ({ start:e.start, end:e.end !== e.start ? e.end : '', name:e.name, cat:e.cat, memo:e.memo, part:e.part || '' });
   const bCopy = b => ({ name:b.name, m:b.m, d:b.d, lunar:b.lunar, leap:b.leap });
@@ -816,6 +832,7 @@ if (!(window.google && google.script && google.script.run)) {
     if (ds.ics !== undefined) { const ev = S.dayEvs[+ds.ics]; downloadICS([icsEvent(ev, true)], fileName(ev)); return; }
     if (ds.gcal !== undefined) { window.open(gcalLink(S.dayEvs[+ds.gcal]), '_blank'); return; }
     const eid = e.target.dataset && e.target.dataset.edit;
+    if (eid && isTmp(eid)) return busyTmp();
     if (eid) {
       if (e.target.dataset.kind === 'bday') { const b = S.birthdays.find(x => x.id === eid); show(false); openB(); if (b) editB(b); return; }
       const ev = S.events.find(x => x.id === eid); if (!ev) return;
@@ -829,13 +846,15 @@ if (!(window.google && google.script && google.script.run)) {
       return;
     }
     const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+    if (isTmp(id)) return busyTmp();
     const isB = e.target.dataset.kind === 'bday';
     if (!confirm(isB ? '이 생일을 삭제할까요? (매년 반복도 같이 지워져요)' : '이 일정을 삭제할까요?')) return;
-    e.target.disabled = true;
+    if (needCodeFirst($('fCode'), $('err'))) return;
     const gone = isB ? S.birthdays.find(x => x.id === id) : S.events.find(x => x.id === id);
-    const r = google.script.run.withSuccessHandler(d => { apply(d); show(false); if (gone) offerUndo(isB ? 'bday' : 'ev', isB ? bCopy(gone) : evCopy(gone)); else toast('삭제했어요'); })
-      .withFailureHandler(err => { e.target.disabled = false; $('err').textContent = err.message; });
-    isB ? r.deleteBirthday(id, code()) : r.deleteEvent(id, code());
+    show(false);
+    saveBg(() => { if (isB) S.birthdays = S.birthdays.filter(x => x.id !== id); else S.events = S.events.filter(x => x.id !== id); },
+           r => isB ? r.deleteBirthday(id, code()) : r.deleteEvent(id, code()), '삭제 실패');
+    if (gone) offerUndo(isB ? 'bday' : 'ev', isB ? bCopy(gone) : evCopy(gone)); else toast('삭제했어요');
   };
   $('form').onsubmit = e => {
     e.preventDefault();
@@ -843,15 +862,14 @@ if (!(window.google && google.script && google.script.run)) {
     if (!ev.start || !ev.name) { $('err').textContent = '시작일과 이름은 꼭 넣어 주세요.'; return; }
     if (ev.end === ev.start) ev.end = '';
     if (ev.end && ev.end < ev.start) { $('err').textContent = '종료일이 시작일보다 빨라요.'; return; }
-    const editing = S.editId, label0 = editing ? '수정 저장' : '저장';
-    $('save').disabled = true; $('save').textContent = '저장 중…';
-    const r = google.script.run.withSuccessHandler(d => {
-      apply(d); show(false); toast(editing ? '수정했어요' : '저장했어요');
-      $('save').disabled = false; $('save').textContent = '저장'; S.editId = null;
-    }).withFailureHandler(err => {
-      $('err').textContent = err.message; $('save').disabled = false; $('save').textContent = label0;
-    });
-    editing ? r.updateEvent(editing, ev, code()) : r.addEvent(ev, code());
+    if (needCodeFirst($('fCode'), $('err'))) return;
+    const editing = S.editId;
+    const local = { id: editing || ('tmp' + Date.now()), start: ev.start, end: ev.end || ev.start, name: ev.name, cat: ev.cat, memo: ev.memo,
+                    part: !ev.end && /휴가/.test(ev.cat) ? ev.part : '' };
+    S.editId = null; show(false);
+    saveBg(() => { if (editing) S.events = S.events.map(x => x.id === editing ? local : x); else S.events.push(local); },
+           r => editing ? r.updateEvent(editing, ev, code()) : r.addEvent(ev, code()));
+    toast(editing ? '수정했어요' : '저장했어요');
   };
 
   // ---- 생일 관리 ----
@@ -920,27 +938,26 @@ if (!(window.google && google.script && google.script.run)) {
   $('bEditCancel').onclick = bReset;
   $('bList').onclick = e => {
     const eid = e.target.dataset && e.target.dataset.edit;
+    if (eid && isTmp(eid)) return busyTmp();
     if (eid) { const b = S.birthdays.find(x => x.id === eid); if (b) editB(b); return; }
     const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+    if (isTmp(id)) return busyTmp();
     if (!confirm('이 생일을 삭제할까요?')) return;
-    e.target.disabled = true;
+    if (needCodeFirst($('bCode'), $('bErr'))) return;
     const gone = S.birthdays.find(x => x.id === id);
-    google.script.run.withSuccessHandler(d => { apply(d); if (gone) offerUndo('bday', bCopy(gone)); else toast('삭제했어요'); })
-      .withFailureHandler(err => { e.target.disabled = false; $('bErr').textContent = err.message; }).deleteBirthday(id, bcode());
+    saveBg(() => { S.birthdays = S.birthdays.filter(x => x.id !== id); }, r => r.deleteBirthday(id, bcode()), '삭제 실패');
+    if (gone) offerUndo('bday', bCopy(gone)); else toast('삭제했어요');
   };
   $('bForm').onsubmit = e => {
     e.preventDefault();
     const b = { name:$('bName').value.trim(), m:+$('bM').value, d:+$('bD').value, lunar:S.bLunar, leap:S.bLunar && $('bLeap').checked };
     if (!b.name) { $('bErr').textContent = '이름을 입력해 주세요.'; return; }
-    const editing = S.bEditId, label0 = editing ? '수정 저장' : '생일 등록';
-    $('bSave').disabled = true; $('bSave').textContent = '저장 중…';
-    const r = google.script.run.withSuccessHandler(d => {
-      apply(d); bReset(); toast(editing ? '🎂 수정했어요' : '🎂 등록했어요');
-      $('bSave').disabled = false;
-    }).withFailureHandler(err => {
-      $('bErr').textContent = err.message; $('bSave').disabled = false; $('bSave').textContent = label0;
-    });
-    editing ? r.updateBirthday(editing, b, bcode()) : r.addBirthday(b, bcode());
+    if (needCodeFirst($('bCode'), $('bErr'))) return;
+    const editing = S.bEditId, local = Object.assign({ id: editing || ('tmp' + Date.now()) }, b);
+    bReset();
+    saveBg(() => { if (editing) S.birthdays = S.birthdays.map(x => x.id === editing ? local : x); else S.birthdays.push(local); },
+           r => editing ? r.updateBirthday(editing, b, bcode()) : r.addBirthday(b, bcode()));
+    toast(editing ? '🎂 수정했어요' : '🎂 등록했어요');
   };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeB(); });
 
