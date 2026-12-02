@@ -70,9 +70,16 @@
   /* months */
   .grid{display:grid;gap:14px}
   .v1 .grid{grid-template-columns:1fr}
-  .v3 .grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
-  .v6 .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-  .v12 .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .v3 .grid,.v6 .grid,.v12 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}   /* PC: 한 줄에 3개씩 (3개월 1줄 / 6개월 2줄 / 12개월 4줄) */
+  .v6 .month,.v12 .month{cursor:pointer;transition:box-shadow .15s,transform .15s}
+  .v6 .month:hover,.v12 .month:hover{box-shadow:0 4px 14px rgba(16,24,40,.12);transform:translateY(-1px)}
+  .v3 .mhead{cursor:pointer}
+  .v3 .chip{text-overflow:clip;text-align:center;letter-spacing:-.3px}      /* 3개월은 칸이 좁아서 이름 우선, 종류는 색으로 */
+  .v3 .chip .em{display:none} .v3 .chip.c-bday .em{display:inline;font-size:.85em}
+  .v3 .chip.cr:not(.cl){text-align:left}
+  .v3 .mhead:hover,.v6 .mhead,.v12 .mhead{color:var(--navy)}
+  .mgo{font-size:12px;color:var(--sub);font-weight:600;margin-left:4px;opacity:0;transition:opacity .15s}
+  .v3 .mhead:hover .mgo,.v6 .month:hover .mgo,.v12 .month:hover .mgo{opacity:1}
   .month{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(16,24,40,.06);padding:12px;overflow:hidden}
   .mhead{font-weight:800;font-size:16px;margin:2px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
   .mhead span{font-size:12px;color:var(--sub);font-weight:600}
@@ -104,7 +111,10 @@
   .chip.cr:not(.cl){position:relative;z-index:1;overflow:visible;text-overflow:clip}   /* 막대 첫 칸 글씨는 막대 위로 이어서 보이게 */
   .pt{font-size:.85em;margin-left:1px;opacity:.8}
   .more{font-size:11px;color:var(--sub);padding-left:4px}
-  .dots{font-size:10px;line-height:12px;height:12px;letter-spacing:-1px;overflow:hidden}
+  .dots{line-height:8px;height:8px;overflow:hidden;display:flex;justify-content:center;gap:2px;margin-top:2px}
+  .dot{display:block;width:6px;height:6px;border-radius:50%}
+  .dot.c-bday{background:#2fb48c} .dot.c-vac{background:#e8577f} .dot.c-fam{background:#8a6ae0}
+  .dot.c-trip{background:#4a7fe0} .dot.c-party{background:#e8913a} .dot.c-etc{background:#9aa3b0}
 
   /* upcoming */
   .side{margin-top:16px;background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
@@ -257,7 +267,7 @@
     .v3 .grid{grid-template-columns:1fr}
     .v6 .grid,.v12 .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .v6 .month,.v12 .month{padding:8px 6px}
-    .v6 .dots,.v12 .dots{font-size:8px;line-height:10px;height:10px}
+    .v6 .dots,.v12 .dots{height:6px;line-height:6px;gap:1px} .v6 .dot,.v12 .dot{width:4px;height:4px}
     .v6 .day .n,.v12 .day .n{font-size:10px;min-width:16px;line-height:16px}
     .v6 .dow div,.v12 .dow div{font-size:10px}
   }
@@ -288,7 +298,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-29</div>
+  <div class="ver" id="ver">v1202-31</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -444,7 +454,7 @@ if (!(window.google && google.script && google.script.run)) {
     const start = new Date(y, m, 1 - first.getDay());
     const weeks = Math.ceil((first.getDay() + new Date(y, m+1, 0).getDate()) / 7);
     const tk = todayKey(); const v = S.view;
-    let h = '<div class="month"><div class="mhead">'+(m+1)+'월 <span>'+y+'</span></div>';
+    let h = '<div class="month" data-ym="'+y+'-'+m+'"><div class="mhead"><b>'+(m+1)+'월<i class="mgo" style="font-style:normal">1개월로 보기 ›</i></b> <span>'+y+'</span></div>';
     h += '<div class="dow">'+DOW.map(d=>'<div>'+d+'</div>').join('')+'</div><div class="days">';
     for (let w = 0; w < weeks; w++){
       const ws = new Date(start); ws.setDate(start.getDate() + w*7);
@@ -486,7 +496,7 @@ if (!(window.google && google.script && google.script.run)) {
             if (hidden) h += '<div class="more">+'+hidden+'</div>';
             h += '</div>';
           } else {
-            h += '<div class="dots">'+evs.slice(0,3).map(e=>esc(emoji(e.cat))).join('')+'</div>';
+            h += '<div class="dots">'+evs.slice(0,4).map(e=>'<i class="dot '+catClass(e.cat)+'"></i>').join('')+'</div>';
           }
         } else if (v >= 6) h += '<div class="dots"></div>';
         h += '</div>';
@@ -770,6 +780,12 @@ if (!(window.google && google.script && google.script.run)) {
   window.addEventListener('resize', () => { if (S.view === 1) setTrack(0, false); });
 
   $('grid').onclick = e => { if (swiped) return;
+    const mc = e.target.closest('.month');
+    if (mc && mc.dataset.ym && (S.view >= 6 || (S.view === 3 && e.target.closest('.mhead')))) {
+      const [yy, mm] = mc.dataset.ym.split('-').map(Number);
+      S.y = yy; S.m = mm; S.view = 1; try { localStorage.setItem('tc_view', 1); } catch(_){}
+      render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
     if (e.target.id === 'moreBtn') { const y = window.scrollY; S.listN = (S.listN || 12) + 12; render(); window.scrollTo(0, y); return; } const d = e.target.closest('.day, .lrow'); if (d) openDay(d.dataset.k); };
   $('side').onclick = e => { const r = e.target.closest('.up'); if (r) openDay(r.dataset.k); };
   // 종료일 달력이 시작일이 있는 달로 열리게: 비어 있으면 누르는 순간 시작일로 채우고, 그대로 닫으면 다시 비움
