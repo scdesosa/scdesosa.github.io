@@ -158,6 +158,8 @@
   .lbl{font-size:12px;font-weight:700;color:var(--sub);display:grid;gap:4px;min-width:0}
   .cats button,.seg2 button,#fPart button{touch-action:manipulation;-webkit-tap-highlight-color:rgba(31,58,95,.12)}
   .cats button *{pointer-events:none}
+  #fCats{display:grid;gap:6px}   /* 구분 버튼: 같은 폭으로 한 줄에 꽉 차게 (6개 이상이면 2줄로 고르게) */
+  #fCats button{min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:6px 2px;font-size:clamp(11.5px,3.3vw,13px);letter-spacing:-.3px}
   .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .cats{display:flex;flex-wrap:wrap;gap:6px}
   .cats button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 10px;font-size:13px;font-weight:600}
@@ -292,7 +294,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-33</div>
+  <div class="ver" id="ver">v1202-34</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -609,6 +611,7 @@ if (!(window.google && google.script && google.script.run)) {
     try { $('fCode').value = localStorage.getItem('tc_code') || ''; } catch(e){}
   }
   function drawCats(){
+    { const n = S.cats.length; $('fCats').style.gridTemplateColumns = 'repeat(' + (n <= 5 ? n : Math.ceil(n / 2)) + ',minmax(0,1fr))'; }
     $('fCats').innerHTML = S.cats.map(c => '<button type="button" class="'+(c===S.cat?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('');
     drawPart();
   }
