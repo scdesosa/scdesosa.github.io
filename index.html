@@ -70,16 +70,14 @@
   /* months */
   .grid{display:grid;gap:14px}
   .v1 .grid{grid-template-columns:1fr}
-  .v3 .grid,.v6 .grid,.v12 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}   /* PC: 한 줄에 3개씩 (3개월 1줄 / 6개월 2줄 / 12개월 4줄) */
-  .v6 .month,.v12 .month{cursor:pointer;transition:box-shadow .15s,transform .15s}
-  .v6 .month:hover,.v12 .month:hover{box-shadow:0 4px 14px rgba(16,24,40,.12);transform:translateY(-1px)}
+  .v3 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}   /* PC: 한 줄에 3개씩. 6·12개월은 .v3 를 같이 달아서 3개월 달력이 2줄·4줄로 이어짐 */
   .v3 .mhead{cursor:pointer}
   .v3 .chip{text-overflow:clip;text-align:center;letter-spacing:-.3px}      /* 3개월은 칸이 좁아서 이름 우선, 종류는 색으로 */
   .v3 .chip .em{display:none} .v3 .chip.c-bday .em{display:inline;font-size:.85em}
   .v3 .chip.cr:not(.cl){text-align:left}
-  .v3 .mhead:hover,.v6 .mhead,.v12 .mhead{color:var(--navy)}
+  .v3 .mhead:hover{color:var(--navy)}
   .mgo{font-size:12px;color:var(--sub);font-weight:600;margin-left:4px;opacity:0;transition:opacity .15s}
-  .v3 .mhead:hover .mgo,.v6 .month:hover .mgo,.v12 .month:hover .mgo{opacity:1}
+  .v3 .mhead:hover .mgo{opacity:1}
   .month{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(16,24,40,.06);padding:12px;overflow:hidden}
   .mhead{font-weight:800;font-size:16px;margin:2px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
   .mhead span{font-size:12px;color:var(--sub);font-weight:600}
@@ -98,8 +96,6 @@
   .day.today .n{background:var(--navy);color:#fff!important}
   .v1 .day{min-height:112px}
   .v3 .day{min-height:74px}
-  .v6 .day,.v12 .day{min-height:0;text-align:center;padding:3px 0}
-  .v6 .day .n,.v12 .day .n{font-size:12px;line-height:18px;min-width:20px}
 
   .chips{display:flex;flex-direction:column;gap:2px;margin-top:2px}
   .chip{font-size:12px;line-height:18px;border-radius:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -265,11 +261,6 @@
     .legend::-webkit-scrollbar{display:none}
     .legend .chip{flex:1 0 auto;text-align:center;font-size:11px;line-height:20px;padding:0 6px;border-radius:6px;letter-spacing:-.3px}
     .v3 .grid{grid-template-columns:1fr}
-    .v6 .grid,.v12 .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .v6 .month,.v12 .month{padding:8px 6px}
-    .v6 .dots,.v12 .dots{height:6px;line-height:6px;gap:1px} .v6 .dot,.v12 .dot{width:4px;height:4px}
-    .v6 .day .n,.v12 .day .n{font-size:10px;min-width:16px;line-height:16px}
-    .v6 .dow div,.v12 .dow div{font-size:10px}
   }
 </style>
 </head>
@@ -298,7 +289,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-31</div>
+  <div class="ver" id="ver">v1202-32</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -453,7 +444,7 @@ if (!(window.google && google.script && google.script.run)) {
     const first = new Date(y, m, 1);
     const start = new Date(y, m, 1 - first.getDay());
     const weeks = Math.ceil((first.getDay() + new Date(y, m+1, 0).getDate()) / 7);
-    const tk = todayKey(); const v = S.view;
+    const tk = todayKey(); const v = Math.min(S.view, 3);   // 6·12개월도 3개월과 같은 칸 모양
     let h = '<div class="month" data-ym="'+y+'-'+m+'"><div class="mhead"><b>'+(m+1)+'월<i class="mgo" style="font-style:normal">1개월로 보기 ›</i></b> <span>'+y+'</span></div>';
     h += '<div class="dow">'+DOW.map(d=>'<div>'+d+'</div>').join('')+'</div><div class="days">';
     for (let w = 0; w < weeks; w++){
@@ -508,7 +499,7 @@ if (!(window.google && google.script && google.script.run)) {
   function render(){
     { const [a, b] = viewYears(); const ys = []; for (let x = a; x <= b; x++) ys.push(x); needHolidays(ys); }
     index();
-    $('app').className = 'wrap v'+S.view;
+    $('app').className = 'wrap v'+S.view + (S.view >= 6 ? ' v3' : '');
     document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.view));
     const s = startMonth(); let html = '';
     if (S.view === 0) html = renderList(s);
@@ -781,7 +772,7 @@ if (!(window.google && google.script && google.script.run)) {
 
   $('grid').onclick = e => { if (swiped) return;
     const mc = e.target.closest('.month');
-    if (mc && mc.dataset.ym && (S.view >= 6 || (S.view === 3 && e.target.closest('.mhead')))) {
+    if (mc && mc.dataset.ym && (S.view >= 3 && e.target.closest('.mhead'))) {
       const [yy, mm] = mc.dataset.ym.split('-').map(Number);
       S.y = yy; S.m = mm; S.view = 1; try { localStorage.setItem('tc_view', 1); } catch(_){}
       render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
