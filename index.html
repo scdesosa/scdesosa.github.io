@@ -155,6 +155,9 @@
   .sheet select{-webkit-appearance:none;appearance:none;height:44px;
     background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
   label{min-width:0}
+  .lbl{font-size:12px;font-weight:700;color:var(--sub);display:grid;gap:4px;min-width:0}
+  .cats button,.seg2 button,#fPart button{touch-action:manipulation;-webkit-tap-highlight-color:rgba(31,58,95,.12)}
+  .cats button *{pointer-events:none}
   .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .cats{display:flex;flex-wrap:wrap;gap:6px}
   .cats button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 10px;font-size:13px;font-weight:600}
@@ -289,7 +292,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1202-32</div>
+  <div class="ver" id="ver">v1202-33</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -303,7 +306,7 @@
         <label>종료일 (선택)<input type="date" id="fEnd"></label>
       </div>
       <label>이름<input id="fName" maxlength="40" placeholder="예: 홍길동" required autocomplete="off"></label>
-      <label>구분<div class="cats" id="fCats"></div></label>
+      <div class="lbl">구분<div class="cats" id="fCats"></div></div>   <!-- label 로 감싸면 일부 iOS 에서 첫 버튼만 눌림 -->
       <div class="seg2" id="fPart" style="display:none"><button type="button" data-p="" class="on">종일</button><button type="button" data-p="오전">오전 반차</button><button type="button" data-p="오후">오후 반차</button></div>
       <div class="hint">생일은 <a id="toBday">🎂 생일</a>에 등록하면 매년 자동으로 떠요.</div>
       <label>메모 (선택)<input id="fMemo" maxlength="100" placeholder="예: 결혼식, 제주도"></label>
@@ -801,8 +804,8 @@ if (!(window.google && google.script && google.script.run)) {
   $('editCancel').onclick = () => resetForm($('fStart').value || todayKey());
   $('scrim').onclick = e => { if (e.target === $('scrim')) show(false); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
-  $('fCats').onclick = e => { const c = e.target.dataset.c; if (c) { S.cat = c; drawCats(); } };
-  $('fPart').onclick = e => { if (e.target.dataset.p !== undefined) { S.part = e.target.dataset.p; drawPart(); } };
+  $('fCats').onclick = e => { const b = e.target.closest('button[data-c]'); if (b) { e.preventDefault(); S.cat = b.dataset.c; drawCats(); } };
+  $('fPart').onclick = e => { const b = e.target.closest('button[data-p]'); if (b) { e.preventDefault(); S.part = b.dataset.p; drawPart(); } };
   $('fEnd').addEventListener('change', drawPart);
   $('mList').onclick = e => {
     const ds = e.target.dataset || {};
@@ -909,7 +912,7 @@ if (!(window.google && google.script && google.script.run)) {
   const closeB = () => { $('bScrim').classList.remove('show'); syncModal(); };
   $('bClose').onclick = closeB;
   $('bScrim').onclick = e => { if (e.target === $('bScrim')) closeB(); };
-  $('bType').onclick = e => { if (e.target.dataset.l) setLunar(e.target.dataset.l === '1'); };
+  $('bType').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) setLunar(b.dataset.l === '1'); };
   $('bM').onchange = fillDays; $('bD').onchange = preview; $('bLeap').onchange = preview;
   $('bEditCancel').onclick = bReset;
   $('bList').onclick = e => {
