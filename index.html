@@ -294,7 +294,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1203-35</div>
+  <div class="ver" id="ver">v1203-36</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -636,7 +636,20 @@ if (!(window.google && google.script && google.script.run)) {
       window.scrollTo(0, lockY);
     }
     document.documentElement.classList.toggle('modal-open', open);
+    // 뒤로가기 대응: 창이 열리면 기록에 한 단계 추가, 버튼으로 닫으면 그 단계를 조용히 되돌림
+    if (open && !modalHist) { history.pushState({ tcModal: 1 }, ''); modalHist = true; }
+    else if (!open && modalHist) { modalHist = false; ignorePop = true; history.back(); }
   }
+  // 안드로이드 뒤로가기 / 아이폰 밀어서 뒤로 / 브라우저 뒤로 → 앱이 꺼지지 않고 열린 창만 닫힘
+  let modalHist = false, ignorePop = false;
+  window.addEventListener('popstate', () => {
+    if (ignorePop) { ignorePop = false; return; }
+    if (modalHist) {
+      modalHist = false;
+      document.querySelectorAll('.scrim.show').forEach(el => el.classList.remove('show'));
+      syncModal();
+    }
+  });
   // 입력칸을 누르면 창 안에서 그 칸이 보이게 스크롤
   document.addEventListener('focusin', e => {
     const t = e.target;
@@ -912,7 +925,8 @@ if (!(window.google && google.script && google.script.run)) {
   }
   function bReset(){ S.bEditId = null; $('bEditBar').style.display = 'none'; $('bSave').textContent = '생일 등록'; $('bName').value = ''; $('bErr').textContent = ''; $('bLeap').checked = false; }
   function openB(){
-    show(false); S.bEditId = null; $('bEditBar').style.display = 'none'; $('bSave').textContent = '생일 등록';
+    $('scrim').classList.remove('show');   // 일정 창 → 생일 창으로 바로 넘어갈 때 기록이 꼬이지 않게 syncModal 은 아래에서 한 번만
+    S.bEditId = null; $('bEditBar').style.display = 'none'; $('bSave').textContent = '생일 등록';
     $('bName').value = ''; $('bErr').textContent = ''; $('bLeap').checked = false;
     setLunar(false);
     $('bM').innerHTML = Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'월</option>').join('');
