@@ -6,16 +6,16 @@
 <title>음향제작팀 대소사</title>
 <meta name="description" content="생일 · 휴가 · 경조사를 한눈에 — 로그인 없이 보고 바로 추가">
 
-<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://soundcreationdesosa.github.io/) ▼▼ -->
+<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://scdesosa.github.io/) ▼▼ -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="음향제작팀 대소사">
 <meta property="og:description" content="생일 · 휴가 · 경조사를 한눈에 — 맙소사">
-<meta property="og:url" content="https://soundcreationdesosa.github.io/">
-<meta property="og:image" content="https://soundcreationdesosa.github.io/og.png">
+<meta property="og:url" content="https://scdesosa.github.io/">
+<meta property="og:image" content="https://scdesosa.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://soundcreationdesosa.github.io/og.png">
+<meta name="twitter:image" content="https://scdesosa.github.io/og.png">
 
 <!-- 홈 화면 아이콘 / 앱처럼 열기 -->
 <link rel="icon" type="image/png" href="favicon.png">
@@ -123,12 +123,16 @@
   .up .dd{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent)}
 
   /* category colors */
-  .c-bday{background:#dcf5ef;color:#0f6b57}
-  .c-vac{background:#ffe4ec;color:#a3264f}
-  .c-fam{background:#ece5ff;color:#5a3aa8}
-  .c-trip{background:#e1ecff;color:#1f4fa8}
-  .c-party{background:#ffeedb;color:#a85a12}
-  .c-etc{background:#eef0f3;color:#4a5260}
+  .c-bday{background:#dcf5ef;color:#0f6b57;--cb:#dcf5ef}
+  .c-vac{background:#ffe4ec;color:#a3264f;--cb:#ffe4ec}
+  .c-fam{background:#ece5ff;color:#5a3aa8;--cb:#ece5ff}
+  .c-trip{background:#e1ecff;color:#1f4fa8;--cb:#e1ecff}
+  .c-party{background:#ffeedb;color:#a85a12;--cb:#ffeedb}
+  .c-etc{background:#eef0f3;color:#4a5260;--cb:#eef0f3}
+  /* 칸을 넘쳐 잘리는 이름은 끝을 배경색으로 흐리게 */
+  .day .chip.ov{position:relative;text-overflow:clip}
+  .day .chip.ov::after{content:'';position:absolute;top:0;right:0;bottom:0;width:14px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(255,255,255,0),var(--cb,#fff) 85%);border-top-right-radius:inherit;border-bottom-right-radius:inherit}
 
   /* modal */
   .scrim{position:fixed;inset:0;background:rgba(15,20,30,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -294,7 +298,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1207-37</div>
+  <div class="ver" id="ver">v1207-38</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -426,6 +430,15 @@ if (!(window.google && google.script && google.script.run)) {
   function startMonth(){ return {y:S.y, m:S.m}; }
   const span = () => S.view === 0 ? (S.listN || 12) : S.view;   // 목록은 12개월 (더 보기로 12개월씩 늘어남)
 
+  // 잘리는 칩 표시 (막대 첫 칸은 글자가 막대 위로 이어지게 해둔 거라 제외)
+  function markOverflow(){
+    requestAnimationFrame(() => document.querySelectorAll('.day .chip:not(.sp)').forEach(c => {
+      const spill = c.classList.contains('cr') && !c.classList.contains('cl');
+      c.classList.toggle('ov', !spill && c.scrollWidth > c.clientWidth + 1);
+    }));
+  }
+  window.addEventListener('resize', () => { clearTimeout(markOverflow.t); markOverflow.t = setTimeout(markOverflow, 150); });
+
   // ---- 공휴일 (서버에서 연도별로 받아 폰에 저장, 6시간 지나면 다시 확인) ----
   const holName = k => (S.hol[k.slice(0,4)] || {})[k] || '';
   function needHolidays(years){
@@ -514,6 +527,7 @@ if (!(window.google && google.script && google.script.run)) {
     else for (let i = 0; i < S.view; i++){ const d = new Date(s.y, s.m+i, 1); html += renderMonth(d.getFullYear(), d.getMonth()); }
     $('grid').innerHTML = html;
     if (S.view === 1) setTrack(0, false); else $('grid').style.height = '';
+    markOverflow();
     $('who').classList.toggle('on', !!S.who);
     renderToday();
     $('legend').innerHTML = !S.loaded ? '' : ['🎂 생일'].concat(S.cats).map(c => '<span class="chip '+catClass(c)+'">'+esc(c)+'</span>').join('');
