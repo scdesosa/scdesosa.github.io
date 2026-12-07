@@ -89,7 +89,10 @@
   .day .n{font-size:13px;font-weight:700;line-height:20px;display:inline-block;min-width:22px;text-align:center;border-radius:11px}
   .day.sun .n{color:var(--sun)} .day.sat .n{color:var(--sat)}
   .day.hol .n{color:var(--sun)}
-  .hn{font-size:10px;font-weight:600;color:var(--sun);opacity:.85;margin-left:4px;vertical-align:1px;white-space:nowrap}
+  .hn{font-size:10px;font-weight:600;color:var(--sun);opacity:.85;margin-left:4px;vertical-align:-1px;white-space:nowrap;
+    display:inline-block;max-width:calc(100% - 30px);overflow:hidden}
+  .v3 .hn{display:block;margin:0;max-width:100%;padding-left:2px;letter-spacing:-.3px}   /* 3개월 이상은 칸이 좁아서 숫자 아래 줄로 */
+  .hn.ov{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 7px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 7px),transparent)}   /* 공휴일은 끝 7px만 살짝 */
   .lrow .ld .lhn{display:block;font-size:10px;color:var(--sun);font-weight:600;line-height:13px;margin-top:1px}
   .day.out{background:#fafbfc} .day.out .n{color:#c3c9d2!important}
   .day.out .chip{opacity:.45}
@@ -259,7 +262,7 @@
     .sheet{max-width:none;border-radius:0;max-height:none;height:100%;
       padding:max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
     .v1 .day,.v3 .day{min-height:78px;padding:3px 2px;--px:2px}   /* 모바일에서 1개월·3개월 칸 모양 통일 */
-    .hn{display:block;margin:0;font-size:9px;line-height:11px;overflow:hidden;text-overflow:clip;letter-spacing:-.5px;text-align:left;padding-left:2px}
+    .hn{display:block;max-width:100%;margin:0;font-size:9px;line-height:11px;overflow:hidden;text-overflow:clip;letter-spacing:-.5px;text-align:left;padding-left:2px}
     .v1 .chip,.v3 .chip{font-size:11px;line-height:17px;padding:0 1px;text-overflow:clip;text-align:center;letter-spacing:-.4px;border-radius:4px}
     .v1 .chip .em,.v3 .chip .em,.v1 .chip .mm{display:none}
     .v1 .chip.c-bday .em,.v3 .chip.c-bday .em{display:inline;font-size:9px;letter-spacing:-1px}   /* 생일은 🎂 유지 */
@@ -298,7 +301,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1207-38</div>
+  <div class="ver" id="ver">v1207-40</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -432,10 +435,13 @@ if (!(window.google && google.script && google.script.run)) {
 
   // 잘리는 칩 표시 (막대 첫 칸은 글자가 막대 위로 이어지게 해둔 거라 제외)
   function markOverflow(){
-    requestAnimationFrame(() => document.querySelectorAll('.day .chip:not(.sp)').forEach(c => {
-      const spill = c.classList.contains('cr') && !c.classList.contains('cl');
-      c.classList.toggle('ov', !spill && c.scrollWidth > c.clientWidth + 1);
-    }));
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.day .chip:not(.sp)').forEach(c => {
+        const spill = c.classList.contains('cr') && !c.classList.contains('cl');
+        c.classList.toggle('ov', !spill && c.scrollWidth > c.clientWidth + 1);
+      });
+      document.querySelectorAll('.day .hn').forEach(c => c.classList.toggle('ov', c.scrollWidth > c.clientWidth + 1));   // 공휴일 이름도
+    });
   }
   window.addEventListener('resize', () => { clearTimeout(markOverflow.t); markOverflow.t = setTimeout(markOverflow, 150); });
 
