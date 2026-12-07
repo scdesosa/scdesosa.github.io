@@ -6,16 +6,16 @@
 <title>음향제작팀 대소사</title>
 <meta name="description" content="생일 · 휴가 · 경조사를 한눈에 — 로그인 없이 보고 바로 추가">
 
-<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://scdesosa.github.io/) ▼▼ -->
+<!-- ▼▼ 카톡/슬랙 미리보기 (주소: https://soundcreationdesosa.github.io/) ▼▼ -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="음향제작팀 대소사">
 <meta property="og:description" content="생일 · 휴가 · 경조사를 한눈에 — 맙소사">
-<meta property="og:url" content="https://scdesosa.github.io/">
-<meta property="og:image" content="https://scdesosa.github.io/og.png">
+<meta property="og:url" content="https://soundcreationdesosa.github.io/">
+<meta property="og:image" content="https://soundcreationdesosa.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://scdesosa.github.io/og.png">
+<meta name="twitter:image" content="https://soundcreationdesosa.github.io/og.png">
 
 <!-- 홈 화면 아이콘 / 앱처럼 열기 -->
 <link rel="icon" type="image/png" href="favicon.png">
@@ -294,7 +294,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1203-36</div>
+  <div class="ver" id="ver">v1207-37</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -877,6 +877,15 @@ if (!(window.google && google.script && google.script.run)) {
     if (ev.end && ev.end < ev.start) { $('err').textContent = '종료일이 시작일보다 빨라요.'; return; }
     if (needCodeFirst($('fCode'), $('err'))) return;
     const editing = S.editId;
+    // 지난 날짜 확인: 새로 추가하거나 날짜를 바꿨는데 끝나는 날이 오늘보다 앞이면 한 번 물어봄 (예: 내년 5월인데 올해 5월로 넣은 실수)
+    const prev = editing && S.events.find(x => x.id === editing);
+    const dateChanged = !prev || prev.start !== ev.start || prev.end !== (ev.end || ev.start);
+    if (dateChanged && (ev.end || ev.start) < todayKey()) {
+      const d = parse(ev.start);
+      if (!confirm('이미 지난 날짜예요 (' + d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일' + (ev.end ? ' ~' : '') + ').\n연도가 맞는지 확인해 주세요. 그래도 저장할까요?')) {
+        $('err').textContent = '날짜를 확인해 주세요. (지난 날짜)'; $('fStart').focus(); return;
+      }
+    }
     const local = { id: editing || ('tmp' + Date.now()), start: ev.start, end: ev.end || ev.start, name: ev.name, cat: ev.cat, memo: ev.memo,
                     part: !ev.end && /휴가/.test(ev.cat) ? ev.part : '' };
     S.editId = null; show(false);
