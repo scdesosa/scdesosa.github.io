@@ -301,7 +301,7 @@
   <div class="grid" id="grid"><div class="loading">불러오는 중…</div></div>
   <div class="side" id="side"></div>
   <div class="export"><button class="btn" id="exportBtn">📥 이 기간 일정 내 캘린더로 내보내기</button></div>
-  <div class="ver" id="ver">v1207-40</div>
+  <div class="ver" id="ver">v1223-41</div>
 </div>
 
 <div class="scrim" id="scrim">
@@ -349,18 +349,113 @@
 <div class="undo" id="undo"><span id="undoMsg"></span><button type="button" id="undoBtn">되돌리기</button></div>
 
 <script>
-/* ▼▼ 데이터 서버 (Apps Script 웹앱 /exec 주소) ▼▼ */
+/* ▼▼ 데이터 서버: Firebase Firestore (이 값들은 웹페이지에 공개되는 값이라 비밀번호가 아님) ▼▼ */
+const FS_PROJECT = 'scdesosa', FS_KEY = 'AIzaSyA-quaqaJsT8atRMGX0IRHV86OGcDf1MFE';
+const FS_CATS = ['🏖 휴가', '💐 경조사', '✈ 출장', '🎉 행사', '📌 기타'];   // 일정 구분 목록
+const FS_ROOT = 'projects/' + FS_PROJECT + '/databases/(default)/documents';
+const FS_HOST = 'https://firestore.googleapis.com/v1/';
+/* 예전 서버(Apps Script): 공휴일이 Firestore 에 아직 없을 때만 물어봄 */
 const API_URL = 'https://script.google.com/macros/s/AKfycbz20USXxVLuCN26bRlD0qzoUU07TU1M-zs2p6ETWFj1eI-Y4UgdtAXkD2FkKcpj2D5s/exec';
 
-/* google.script.run 대신 API_URL 로 요청 보내기 (Apps Script 안에서 열릴 땐 원래 것 사용) */
-if (!(window.google && google.script && google.script.run)) {
+const FS = (() => {
+  const enc = o => { const f = {}; for (const k in o) { const v = o[k]; f[k] = typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }; } return f; };
+  const dec = f => { const o = {}; for (const k in f || {}) { const v = f[k]; o[k] = 'integerValue' in v ? Number(v.integerValue) : 'booleanValue' in v ? v.booleanValue : 'stringValue' in v ? v.stringValue : null; } return o; };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => ('0' + b.toString(16)).slice(-2)).join('');
+
+  async function req(path, body) {
+    const r = await fetch(FS_HOST + path + (path.includes('?') ? '&' : '?') + 'key=' + FS_KEY,
+      body ? { method: 'POST', body: JSON.stringify(body) } : { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    const e = j.error || {}, err = new Error(e.status === 'NOT_FOUND' ? '이미 삭제된 항목이에요' : e.status === 'PERMISSION_DENIED' ? '입력값을 확인해 주세요 (저장 거부됨)'
+      : e.status === 'RESOURCE_EXHAUSTED' ? '오늘 무료 사용량을 다 썼어요' : (e.message || '서버 오류 ' + r.status));
+    err.status = e.status; throw err;
+  }
+  async function list(col) {
+    const out = []; let tok = '';
+    do {
+      const j = await req(FS_ROOT + '/' + col + '?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+      (j.documents || []).forEach(d => out.push(Object.assign({ id: d.name.split('/').pop() }, dec(d.fields))));
+      tok = j.nextPageToken || '';
+    } while (tok);
+    return out;
+  }
+
+  // 마지막으로 받은 데이터 {rev, events, birthdays}. 번호(rev)가 그대로면 다시 안 받아서 빠르고 사용량도 아낌
+  let store = null;
+  try { store = JSON.parse(localStorage.getItem('tc_fs') || 'null'); } catch (e) {}
+  const keep = s => { store = s; try { localStorage.setItem('tc_fs', JSON.stringify(s)); } catch (e) {} };
+  const view = () => ({ events: clone(store.events), birthdays: clone(store.birthdays), categories: FS_CATS.slice(), needCode: false });
+
+  async function getData() {
+    let rev = 0;
+    try { rev = dec((await req(FS_ROOT + '/meta/rev')).fields).n || 0; } catch (e) { if (e.status !== 'NOT_FOUND') throw e; }
+    if (store && rev && store.rev === rev) return view();
+    const [events, birthdays] = await Promise.all([list('events'), list('birthdays')]);
+    if (!store || rev >= store.rev || !rev) keep({ rev, events, birthdays });
+    return view();
+  }
+
+  // 변경 + 변경기록(알림·백업용) + 번호 올리기를 한 번에 저장. 하나라도 실패하면 전부 취소됨
+  async function save(kind, act, id, obj) {
+    const col = kind === 'ev' ? 'events' : 'birthdays';
+    if (!store) await getData();
+    const old = store[col].find(x => x.id === id), strip = o => { const c = Object.assign({}, o); delete c.id; return c; };
+    const name = FS_ROOT + '/' + col + '/' + id;
+    const j = await req(FS_ROOT + ':commit', { writes: [
+      act === 'del' ? { delete: name } : { update: { name, fields: enc(obj) }, currentDocument: { exists: act === 'edit' } },
+      { update: { name: FS_ROOT + '/log/' + newId(), fields: enc({ act, kind, before: old ? JSON.stringify(strip(old)) : '', after: obj ? JSON.stringify(obj) : '' }) },
+        updateTransforms: [{ fieldPath: 'ts', setToServerValue: 'REQUEST_TIME' }] },
+      { transform: { document: FS_ROOT + '/meta/rev', fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }
+    ] });
+    const rev = Number(j.writeResults[2].transformResults[0].integerValue);
+    if (rev !== store.rev + 1) return getData();             // 그 사이 다른 사람이 바꿨으면 전체를 다시 받음
+    const next = store[col].filter(x => x.id !== id);
+    if (obj) next.push(Object.assign({ id }, obj));
+    keep(Object.assign({}, store, { rev, [col]: next }));
+    return view();
+  }
+
+  function cleanEv(ev) {
+    const start = String(ev.start || ''), day = /^\d{4}-\d{2}-\d{2}$/;
+    const name = String(ev.name || '').trim().slice(0, 40);
+    if (!day.test(start)) throw new Error('시작일을 입력해 주세요.');
+    if (!name) throw new Error('이름을 입력해 주세요.');
+    const end = day.test(ev.end || '') && ev.end > start ? ev.end : start;
+    return { start, end, name, cat: String(ev.cat || '').slice(0, 20), memo: String(ev.memo || '').trim().slice(0, 100),
+             part: end === start && /^(오전|오후)$/.test(ev.part || '') ? ev.part : '' };
+  }
+  function cleanB(b) {
+    const name = String(b.name || '').trim().slice(0, 40), m = +b.m, d = +b.d, lunar = !!b.lunar;
+    if (!name) throw new Error('이름을 입력해 주세요.');
+    if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= (lunar ? 30 : 31))) throw new Error('날짜를 확인해 주세요.');
+    return { name, m, d, lunar, leap: lunar && !!b.leap };
+  }
+
+  async function getHolidays(year) {
+    try { return { year, days: JSON.parse(dec((await req(FS_ROOT + '/holidays/' + year)).fields).days), source: 'api' }; }
+    catch (e) { if (e.status !== 'NOT_FOUND') throw e; }
+    const j = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: 'getHolidays', args: [year] }) })).json();
+    if (!j.ok) throw new Error(j.error);
+    return j.data;
+  }
+
+  return { getData, getHolidays,
+    addEvent: async ev => save('ev', 'add', newId(), cleanEv(ev)),
+    updateEvent: async (id, ev) => save('ev', 'edit', id, cleanEv(ev)),
+    deleteEvent: async id => save('ev', 'del', id, null),
+    addBirthday: async b => save('bday', 'add', newId(), cleanB(b)),
+    updateBirthday: async (id, b) => save('bday', 'edit', id, cleanB(b)),
+    deleteBirthday: async id => save('bday', 'del', id, null) };
+})();
+
+/* 화면 코드는 예전 방식(google.script.run)대로 부르고, 실제로는 위의 FS 가 처리 */
+{
   const mk = (ok, fail) => new Proxy({}, { get(_, p) {
     if (p === 'withSuccessHandler') return f => mk(f, fail);
     if (p === 'withFailureHandler') return f => mk(ok, f);
-    return (...args) => fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: p, args }) })
-      .then(r => r.json())
-      .then(j => { if (!j.ok) throw new Error(j.error); ok && ok(j.data); })
-      .catch(e => { fail ? fail(e) : console.error(e); });
+    return (...args) => FS[p](...args).then(d => { ok && ok(d); }, e => { fail ? fail(e) : console.error(e); });
   }});
   window.google = { script: { run: mk(null, null) } };
 }
@@ -1029,7 +1124,7 @@ if (!(window.google && google.script && google.script.run)) {
   try { cached = JSON.parse(localStorage.getItem('tc_data') || 'null'); } catch(e){}
   if (cached && cached.events) apply(cached, true); else toast('불러오는 중…');
   load();
-  setInterval(() => { if (!document.hidden && !$('scrim').classList.contains('show') && !$('bScrim').classList.contains('show')) load(); }, 60000);
+  setInterval(() => { if (!document.hidden && !$('scrim').classList.contains('show') && !$('bScrim').classList.contains('show')) load(); }, 30000);
 })();
 </script>
 </body>
